@@ -550,9 +550,19 @@ export const uploadShopMedia = (file: File, title: string) => {
   return fetch('/api/v1/shop-media', { method: 'POST', body: form }).then((r) => asJson<ShopMedia>(r, 'Upload failed'));
 };
 
+// Where a photo can be posted: an Instagram account connected directly, or one linked to a connected Facebook Page.
+export interface InstagramTarget {
+  account_id: string;
+  username: string | null;
+  page_name: string | null; // set when it is reached through a Facebook Page
+}
+
+export const listInstagramTargets = () =>
+  fetch('/api/v1/shop-media/instagram-targets').then((r) => asJson<InstagramTarget[]>(r, 'Could not load Instagram accounts'));
+
 // Posts an uploaded photo to the shop's Instagram feed; the photo then carries the post id and link.
-export const postToInstagram = (id: string, caption: string) =>
-  sendJson('POST', `/api/v1/shop-media/${id}/post`, { caption }).then((r) => asJson<ShopMedia>(r, 'Could not post to Instagram'));
+export const postToInstagram = (id: string, caption: string, accountId?: string) =>
+  sendJson('POST', `/api/v1/shop-media/${id}/post`, { caption, account_id: accountId }).then((r) => asJson<ShopMedia>(r, 'Could not post to Instagram'));
 
 export const updateShopMedia = (
   id: string,

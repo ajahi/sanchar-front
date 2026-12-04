@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ExternalLink, Send, Upload } from 'lucide-react';
-import { listShopMedia, postToInstagram, uploadShopMedia, type ShopMedia } from '../api';
+import { listInstagramTargets, listShopMedia, postToInstagram, uploadShopMedia, type InstagramTarget, type ShopMedia } from '../api';
 import { Modal } from './Modal';
 import { Skeleton } from './Skeleton';
 
@@ -43,6 +43,8 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
   const [busy, setBusy] = useState<string | null>(null); // what the preloader says while a request runs
   const [error, setError] = useState<string | null>(null);
   const [justPosted, setJustPosted] = useState<ShopMedia | null>(null);
+  const [targets, setTargets] = useState<InstagramTarget[] | null>(null);
+  const [accountId, setAccountId] = useState('');
 
   const load = () => listShopMedia().then(setMedia).catch((e) => setError(e.message));
   useEffect(() => {
@@ -50,6 +52,13 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
     setError(null);
     setJustPosted(null);
     load();
+    setTargets(null);
+    listInstagramTargets()
+      .then((all) => {
+        setTargets(all);
+        setAccountId(all[0]?.account_id ?? '');
+      })
+      .catch((e) => setError(e.message));
   }, [open]);
 
   const run = async (label: string, fn: () => Promise<void>) => {
@@ -81,7 +90,7 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
   const publish = () =>
     photo &&
     run('Posting to Instagram…', async () => {
-      const done = await postToInstagram(photo.id, caption);
+      const done = await postToInstagram(photo.id, caption, accountId || undefined);
       setMedia((all) => (all ?? []).map((m) => (m.id === done.id ? done : m)));
       setJustPosted(done);
       setChosen(null);
@@ -162,8 +171,26 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
               />
               <p className="text-right text-[11px] text-[#6B5D4F]">{caption.length} / {CAPTION_MAX}</p>
             </div>
+            {targets && targets.length === 0 && (
+              <p role="status" className="text-xs text-red-900">
+                No Instagram account to post to. Connect Instagram, or connect a Facebook Page that has an Instagram account linked.
+              </p>
+            )}
+            {targets && targets.length > 0 && (
+              <label className="block space-y-1">
+                <span className={hint}>Post to</span>
+                <select className={field} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+                  {targets.map((t) => (
+                    <option key={t.account_id} value={t.account_id}>
+                      Instagram {t.username ? `@${t.username}` : 'account'}
+                      {t.page_name ? ` (linked to Facebook Page ${t.page_name})` : ' (connected directly)'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="flex justify-end">
-              <button className="matchbox-button-primary cursor-pointer px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50" disabled={!!busy || !photo} onClick={publish}>
+              <button className="matchbox-button-primary cursor-pointer px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50" disabled={!!busy || !photo || !accountId} onClick={publish}>
                 <Send className="mr-1 inline h-4 w-4" />
                 Post to Instagram
               </button>
