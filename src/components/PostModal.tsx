@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ExternalLink, Send, Upload } from 'lucide-react';
-import { listInstagramTargets, listShopMedia, postToInstagram, uploadShopMedia, type InstagramTarget, type ShopMedia } from '../api';
+import { listFacebookTargets, listInstagramTargets, listShopMedia, postToFacebook, postToInstagram, uploadShopMedia, type FacebookTarget, type InstagramTarget, type ShopMedia } from '../api';
 import { Modal } from './Modal';
 import { Skeleton } from './Skeleton';
 
@@ -34,7 +34,23 @@ async function storedRatio(file: File): Promise<number> {
   return bitmap.width / bitmap.height;
 }
 
-// Post a photo to the shop's Instagram from Sanchar. The owner then boosts that post in the Instagram app
+function Posted({ where, id, link }: { where: string; id: string; link: string | null }) {
+  return (
+    <p className="text-xs">
+      <b>Posted to {where} ✓</b> Post ID <span className="select-all font-semibold">{id}</span>
+      {link && (
+        <>
+          {' · '}
+          <a href={link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
+            View on {where} <ExternalLink className="h-3 w-3" />
+          </a>
+        </>
+      )}
+    </p>
+  );
+}
+
+// Post a photo to the shop's Facebook Page and/or Instagram from Sanchar. The owner boosts the Instagram post in its app
 // (goal: More messages); chats from the ad arrive with the ad's id, which ties them back to this post.
 export function PostModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [media, setMedia] = useState<ShopMedia[] | null>(null);
@@ -45,6 +61,10 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
   const [justPosted, setJustPosted] = useState<ShopMedia | null>(null);
   const [targets, setTargets] = useState<InstagramTarget[] | null>(null);
   const [accountId, setAccountId] = useState('');
+  const [pages, setPages] = useState<FacebookTarget[] | null>(null);
+  const [pageId, setPageId] = useState('');
+  const [toFacebook, setToFacebook] = useState(true);
+  const [toInstagram, setToInstagram] = useState(true);
 
   const load = () => listShopMedia().then(setMedia).catch((e) => setError(e.message));
   useEffect(() => {
@@ -57,6 +77,13 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
       .then((all) => {
         setTargets(all);
         setAccountId(all[0]?.account_id ?? '');
+      })
+      .catch((e) => setError(e.message));
+    setPages(null);
+    listFacebookTargets()
+      .then((all) => {
+        setPages(all);
+        setPageId(all[0]?.account_id ?? '');
       })
       .catch((e) => setError(e.message));
   }, [open]);
@@ -74,9 +101,11 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
   };
 
   const uploads = (media ?? []).filter((m) => m.source === 'upload');
-  const unposted = uploads.filter((m) => !m.ig_media_id);
-  const posted = uploads.filter((m) => m.ig_media_id);
+  const unposted = uploads.filter((m) => !m.ig_media_id || !m.fb_post_id); // still missing from one of the two
+  const posted = uploads.filter((m) => m.ig_media_id || m.fb_post_id);
   const photo = unposted.find((m) => m.id === chosen) ?? null;
+  const sendFacebook = toFacebook && !!pageId && !photo?.fb_post_id;
+  const sendInstagram = toInstagram && !!accountId && !photo?.ig_media_id;
 
   const upload = (file: File | undefined) =>
     file &&
@@ -87,18 +116,31 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
       setMedia((all) => [m, ...(all ?? [])]);
       setChosen(m.id);
     });
+  // Facebook and Instagram are separate posts: one failing does not undo or hide the other.
   const publish = () =>
     photo &&
-    run('Posting to Instagram…', async () => {
-      const done = await postToInstagram(photo.id, caption, accountId || undefined);
-      setMedia((all) => (all ?? []).map((m) => (m.id === done.id ? done : m)));
-      setJustPosted(done);
+    run('Posting…', async () => {
+      setJustPosted(null);
+      let done = photo;
+      const failed: string[] = [];
+      const send = async (name: string, post: () => Promise<ShopMedia>) => {
+        try {
+          done = await post();
+          setMedia((all) => (all ?? []).map((m) => (m.id === done.id ? done : m)));
+          setJustPosted(done);
+        } catch (e) {
+          failed.push(`${name}: ${(e as Error).message}`);
+        }
+      };
+      if (sendFacebook) await send('Facebook', () => postToFacebook(photo.id, caption, pageId));
+      if (sendInstagram) await send('Instagram', () => postToInstagram(photo.id, caption, accountId));
+      if (failed.length) throw new Error(failed.join(' ')); // photo and caption stay, to retry what failed
       setChosen(null);
       setCaption('');
     });
 
   return (
-    <Modal open={open} onClose={onClose} title="Post to Instagram" icon={Send} size="lg">
+    <Modal open={open} onClose={onClose} title="Create a post" icon={Send} size="lg">
       <div className="relative flex min-h-0 flex-col">
         {busy && (
           // Covers the body (not the scroll content), so it stays in view and blocks double clicks.
@@ -111,25 +153,19 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
           {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-2 text-xs text-red-900">{error}</div>}
 
           {justPosted && (
-            <section className="space-y-2 rounded-xl border border-[#11643D]/30 bg-[#DDF5E8] p-3 text-[#11643D]">
-              <p className="font-semibold">Posted to Instagram ✓</p>
-              <p className="text-xs">
-                Post ID <span className="select-all font-semibold">{justPosted.ig_media_id}</span>
-                {justPosted.permalink && (
-                  <>
-                    {' · '}
-                    <a href={justPosted.permalink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
-                      View on Instagram <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </>
-                )}
-              </p>
-              <p className="text-xs font-semibold">Next: boost it</p>
-              <ol className="list-decimal space-y-0.5 pl-5 text-xs">
-                <li>Open the post in the Instagram app and tap <b>Boost post</b>.</li>
-                <li>Choose the goal <b>More messages</b>, then audience, budget and duration.</li>
-                <li>When someone messages from the ad, their chat arrives with the ad&apos;s reference code.</li>
-              </ol>
+            <section role="status" className="space-y-2 rounded-xl border border-[#11643D]/30 bg-[#DDF5E8] p-3 text-[#11643D]">
+              {justPosted.fb_post_id && <Posted where="Facebook" id={justPosted.fb_post_id} link={justPosted.fb_permalink} />}
+              {justPosted.ig_media_id && (
+                <>
+                  <Posted where="Instagram" id={justPosted.ig_media_id} link={justPosted.permalink} />
+                  <p className="text-xs font-semibold">Next: boost it</p>
+                  <ol className="list-decimal space-y-0.5 pl-5 text-xs">
+                    <li>Open the post in the Instagram app and tap <b>Boost post</b>.</li>
+                    <li>Choose the goal <b>More messages</b>, then audience, budget and duration.</li>
+                    <li>When someone messages from the ad, their chat arrives with the ad&apos;s reference code.</li>
+                  </ol>
+                </>
+              )}
             </section>
           )}
 
@@ -171,28 +207,44 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
               />
               <p className="text-right text-[11px] text-[#6B5D4F]">{caption.length} / {CAPTION_MAX}</p>
             </div>
-            {targets && targets.length === 0 && (
-              <p role="status" className="text-xs text-red-900">
-                No Instagram account to post to. Connect Instagram, or connect a Facebook Page that has an Instagram account linked.
-              </p>
-            )}
-            {targets && targets.length > 0 && (
-              <label className="block space-y-1">
-                <span className={hint}>Post to</span>
-                <select className={field} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-                  {targets.map((t) => (
-                    <option key={t.account_id} value={t.account_id}>
-                      Instagram {t.username ? `@${t.username}` : 'account'}
-                      {t.page_name ? ` (linked to Facebook Page ${t.page_name})` : ' (connected directly)'}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            <fieldset className="space-y-3">
+              <legend className={hint}>Post to</legend>
+              <div className="space-y-1">
+                <label className="flex items-center gap-2 font-semibold">
+                  <input type="checkbox" checked={sendFacebook} disabled={!pageId || !!photo?.fb_post_id} onChange={(e) => setToFacebook(e.target.checked)} />
+                  Facebook Page{photo?.fb_post_id ? ' (already posted)' : ''}
+                </label>
+                {pages && pages.length === 0 && <p className={hint}>Connect a Facebook Page to post there.</p>}
+                {pages && pages.length > 0 && (
+                  <select className={field} value={pageId} onChange={(e) => setPageId(e.target.value)} aria-label="Facebook Page">
+                    {pages.map((p) => (
+                      <option key={p.account_id} value={p.account_id}>{p.page_name || 'Facebook Page'}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <div className="space-y-1">
+                <label className="flex items-center gap-2 font-semibold">
+                  <input type="checkbox" checked={sendInstagram} disabled={!accountId || !!photo?.ig_media_id} onChange={(e) => setToInstagram(e.target.checked)} />
+                  Instagram{photo?.ig_media_id ? ' (already posted)' : ''}
+                </label>
+                {targets && targets.length === 0 && <p className={hint}>Connect Instagram, or a Facebook Page that has an Instagram account linked.</p>}
+                {targets && targets.length > 0 && (
+                  <select className={field} value={accountId} onChange={(e) => setAccountId(e.target.value)} aria-label="Instagram account">
+                    {targets.map((t) => (
+                      <option key={t.account_id} value={t.account_id}>
+                        {t.username ? `@${t.username}` : 'Instagram account'}
+                        {t.page_name ? ` (linked to Facebook Page ${t.page_name})` : ' (connected directly)'}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </fieldset>
             <div className="flex justify-end">
-              <button className="matchbox-button-primary cursor-pointer px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50" disabled={!!busy || !photo || !accountId} onClick={publish}>
+              <button className="matchbox-button-primary cursor-pointer px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50" disabled={!!busy || !photo || !(sendFacebook || sendInstagram)} onClick={publish}>
                 <Send className="mr-1 inline h-4 w-4" />
-                Post to Instagram
+                Post
               </button>
             </div>
           </section>
@@ -205,14 +257,15 @@ export function PostModal({ open, onClose }: { open: boolean; onClose: () => voi
                   <img src={m.url} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate">{m.caption?.split('\n')[0] || 'No caption'}</p>
-                    <p className="text-[11px] text-[#6B5D4F]">
-                      Post ID <span className="select-all">{m.ig_media_id}</span>
-                    </p>
+                    <p className="text-[11px] text-[#6B5D4F]">{[m.fb_post_id && 'Facebook', m.ig_media_id && 'Instagram'].filter(Boolean).join(' · ')}</p>
                   </div>
-                  {m.permalink && (
-                    <a href={m.permalink} target="_blank" rel="noreferrer" className="matchbox-button-secondary shrink-0 px-3 py-1.5 text-xs font-semibold">
-                      View <ExternalLink className="ml-0.5 inline h-3 w-3" />
-                    </a>
+                  {[['Facebook', m.fb_permalink], ['Instagram', m.permalink]].map(
+                    ([name, link]) =>
+                      link && (
+                        <a key={name} href={link} target="_blank" rel="noreferrer" className="matchbox-button-secondary shrink-0 px-3 py-1.5 text-xs font-semibold">
+                          {name} <ExternalLink className="ml-0.5 inline h-3 w-3" />
+                        </a>
+                      )
                   )}
                 </div>
               ))}

@@ -536,6 +536,8 @@ export interface ShopMedia {
   caption: string | null;
   permalink: string | null;
   ig_media_id: string | null; // the Instagram post id (imported posts, and photos posted from Sanchar)
+  fb_post_id: string | null; // set once posted to a Facebook Page from Sanchar
+  fb_permalink: string | null;
   in_stock: boolean;
   campaign_id: string | null; // the campaign this photo is sent with
   sort_order: number;
@@ -562,6 +564,17 @@ export interface InstagramTarget {
 
 export const listInstagramTargets = () =>
   fetch('/api/v1/shop-media/instagram-targets').then((r) => asJson<InstagramTarget[]>(r, 'Could not load Instagram accounts'));
+
+export interface FacebookTarget {
+  account_id: string;
+  page_name: string | null;
+}
+
+export const listFacebookTargets = () =>
+  fetch('/api/v1/shop-media/facebook-targets').then((r) => asJson<FacebookTarget[]>(r, 'Could not load Facebook Pages'));
+
+export const postToFacebook = (id: string, caption: string, accountId: string) =>
+  sendJson('POST', `/api/v1/shop-media/${id}/facebook`, { caption, account_id: accountId }).then((r) => asJson<ShopMedia>(r, 'Could not post to Facebook'));
 
 // Posts an uploaded photo to the shop's Instagram feed; the photo then carries the post id and link.
 export const postToInstagram = (id: string, caption: string, accountId?: string) =>
