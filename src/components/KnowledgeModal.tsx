@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Database, Plus, Send, Trash2 } from 'lucide-react';
-import { addKnowledgeTopic, deleteKnowledgeTopic, getKnowledge, saveKnowledgeTopic, testBot, type Knowledge, type KnowledgeTopic } from '../api';
+import { addKnowledgeTopic, deleteKnowledgeTopic, getKnowledge, saveKnowledgeTopic, setKnowledgeAi, testBot, type Knowledge, type KnowledgeTopic } from '../api';
 import { Modal } from './Modal';
 import { Skeleton } from './Skeleton';
 import { StoreStatusCard } from './StoreStatusCard';
@@ -87,6 +87,11 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
       await load();
       setSaved(true);
     });
+  const toggleAi = () =>
+    run(async () => {
+      const { ai_enabled } = await setKnowledgeAi(!data?.ai_enabled);
+      setData((d) => d && { ...d, ai_enabled });
+    });
   const ask = async () => {
     setTesting(true);
     setAnswer(null);
@@ -112,7 +117,7 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
                 <ol className="list-decimal pl-5 text-xs text-[#6B5D4F]">
                   <li>Under <b>Add a topic</b>, choose your business type and tap a suggestion.</li>
                   <li>Write your answers in the box, as you would reply to a customer.</li>
-                  <li>Press <b>Save</b>. You can change or add topics any time.</li>
+                  <li>Press <b>Save</b>, then switch on AI auto-reply below. You can change topics any time.</li>
                 </ol>
               </section>
             )}
@@ -122,12 +127,20 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
                 <p className="font-semibold">AI auto-reply is {data.ai_enabled ? 'on' : 'off'}</p>
                 <p className="text-xs text-[#6B5D4F]">
                   When on, Sanchar answers customers on your connected channels using only the topics below. When you reply to a
-                  customer yourself, it stays quiet for 10 minutes, then takes over again. Sanchar support switches this for you.
+                  customer yourself, it stays quiet for 10 minutes, then takes over again.
                 </p>
+                {!hasSaved && !data.ai_enabled && <p className="mt-1 text-xs font-semibold text-[#CC3316]">Add and save some shop info to switch it on.</p>}
               </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${data.ai_enabled ? 'bg-[#DDF5E8] text-[#11643D]' : 'bg-[#EFE6D4] text-[#6B5D4F]'}`}>
-                {data.ai_enabled ? 'On' : 'Off'}
-              </span>
+              <button
+                role="switch"
+                aria-checked={data.ai_enabled}
+                aria-label="AI auto-reply"
+                className={`shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${data.ai_enabled ? 'bg-[#DDF5E8] text-[#11643D]' : 'bg-[#EFE6D4] text-[#6B5D4F]'}`}
+                disabled={busy || (!hasSaved && !data.ai_enabled)}
+                onClick={toggleAi}
+              >
+                {data.ai_enabled ? 'On · turn off' : 'Off · turn on'}
+              </button>
             </div>
 
             <StoreStatusCard />

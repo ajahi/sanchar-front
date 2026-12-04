@@ -382,6 +382,9 @@ export interface Knowledge {
   max_chars: number;
 }
 
+export const setKnowledgeAi = (enabled: boolean) =>
+  sendJson('PUT', '/api/v1/knowledge/ai', { enabled }).then((r) => asJson<{ ai_enabled: boolean }>(r, 'Could not switch auto-reply'));
+
 async function asJson<T>(res: Response, fallback: string): Promise<T> {
   if (res.ok) return res.json();
   const detail = (await res.json().catch(() => null))?.detail;
