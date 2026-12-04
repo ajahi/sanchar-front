@@ -7,7 +7,7 @@ import {
   ChatMessage,
   AuthUser,
 } from './types';
-import { askAi, getMe, getMyTenant, listConversations, listMessages, logout, sendReply, sendShopMedia } from './api';
+import { askAi, getKnowledge, getMe, getMyTenant, listConversations, listMessages, logout, sendReply, sendShopMedia } from './api';
 import { initialInventory, initialMetaStatus, initialThreads } from './mockData';
 import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
@@ -141,8 +141,17 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
     if (tab === 'dashboard' || tab === 'sandbox' || tab === 'inventory' || tab === 'settings') handleTabChange(tab);
     if (tab === 'inbound') setIsInboundModalOpen(true);
     if (tab) window.history.replaceState(null, '', '/');
-    // First load after login: greet with the dashboard, then the conversations.
-    else if (!publicMode && !sessionStorage.getItem('ns_dashboard_seen')) handleTabChange('dashboard');
+    // First load after login: a workspace with no shop info yet starts there (the bot has nothing to answer from);
+    // otherwise greet with the dashboard, then the conversations. Agents may not edit shop info (403): dashboard.
+    else if (!publicMode && !sessionStorage.getItem('ns_dashboard_seen'))
+      getKnowledge()
+        .then((k) => k.topics.some((t) => t.content.trim()))
+        .catch(() => true)
+        .then((filled) => {
+          if (filled) return handleTabChange('dashboard');
+          sessionStorage.setItem('ns_dashboard_seen', '1'); // once per login, not on every reload
+          handleTabChange('inventory');
+        });
   }, []);
 
   // Human operator sending message to active thread

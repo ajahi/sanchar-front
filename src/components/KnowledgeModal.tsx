@@ -106,6 +106,17 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
           </div>
         ) : (
           <>
+            {!hasSaved && (
+              <section className="space-y-1 rounded-xl border border-[#CC3316]/40 bg-[#FFFBF2] p-3">
+                <h3 className="font-semibold">Welcome! Start by telling Sanchar about your business</h3>
+                <ol className="list-decimal pl-5 text-xs text-[#6B5D4F]">
+                  <li>Under <b>Add a topic</b>, choose your business type and tap a suggestion.</li>
+                  <li>Write your answers in the box, as you would reply to a customer.</li>
+                  <li>Press <b>Save</b>. You can change or add topics any time.</li>
+                </ol>
+              </section>
+            )}
+
             <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E6D9BF] bg-[#FFFBF2] p-3">
               <div>
                 <p className="font-semibold">AI auto-reply is {data.ai_enabled ? 'on' : 'off'}</p>
