@@ -90,6 +90,7 @@ export interface ChatMessage {
   intent?: string;
   needsHumanAlert?: boolean;
   senderName?: string; // staff member who sent a human reply
+  humanAgent?: boolean; // sent after 24h under Meta's Human Agent tag
 }
 
 export interface ConversationThread {
