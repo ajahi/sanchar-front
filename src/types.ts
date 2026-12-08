@@ -1,3 +1,5 @@
+import type { LeadOrder, LeadStatus } from './api';
+
 export type PlatformChannel = 'facebook' | 'instagram' | 'whatsapp';
 export type ChannelType = PlatformChannel;
 
@@ -88,6 +90,7 @@ export interface ChatMessage {
   intent?: string;
   needsHumanAlert?: boolean;
   senderName?: string; // staff member who sent a human reply
+  humanAgent?: boolean; // sent after 24h under Meta's Human Agent tag
 }
 
 export interface ConversationThread {
@@ -98,6 +101,13 @@ export interface ConversationThread {
   customerHandle?: string;
   senderHandle?: string;
   customerCity?: string;
+  leadPhone?: string; // number the customer shared in chat: green card on the left, shown on the right
+  leadOrder?: LeadOrder; // the order the bot collected (name, phone, address, items)
+  leadStatus?: LeadStatus;
+  campaignName?: string; // campaign their ad is mapped to
+  adTitle?: string; // the ad / ref they came from
+  adKind?: 'ad' | 'ref';
+  adCode?: string; // the reference code itself (Meta's ad id, or the ref code)
   senderId?: string;
   language?: LanguageCode;
   lastSeen?: string;

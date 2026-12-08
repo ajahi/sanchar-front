@@ -1,9 +1,9 @@
-import { askAi, customerMessageAgeMs, MEDIA_DRAG_TYPE, replyWindowClosed, type ShopMedia } from '../api';
+import { askAi, customerMessageAgeMs, dayLabel, HUMAN_AGENT_WINDOW_MS, MEDIA_DRAG_TYPE, replyState, type ShopMedia } from '../api';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ConversationThread, ChatMessage, ChannelType } from '../types';
 import { Skeleton } from './Skeleton';
-import { Send, Sparkles, UserCheck, Bot, Clock, Flame } from 'lucide-react';
+import { Send, Sparkles, UserCheck, Bot, Clock, Flame, FileDown } from 'lucide-react';
 
 const box = 'block mt-2 max-h-64 max-w-full border-2 border-black';
 
@@ -48,7 +48,7 @@ interface InboxFeedProps {
   thread: ConversationThread | null;
   onSendMessage: (text: string, sender: 'human' | 'ai') => void | Promise<void>;
   onSendMedia: (mediaId: string) => Promise<void>;
-  onSimulateInboundCustomerMessage: (threadId: string, text: string) => void;
+  onSimulateInboundCustomerMessage?: (threadId: string, text: string) => void; // demo (/new-theme) only
   confidenceThreshold: number;
   loading: boolean; // conversations or the open thread's messages are still being fetched
 }
@@ -82,7 +82,9 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
     const t = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(t);
   }, []);
-  const windowClosed = thread ? replyWindowClosed(thread.messages, now) : false;
+  const windowState = thread ? replyState(thread.messages, thread.channel, now) : 'open';
+  const windowClosed = windowState === 'closed';
+  const humanWindow = windowState === 'human'; // 24h to 7 days: a person may send text, nothing else
   const [toastOpen, setToastOpen] = useState(false);
   useEffect(() => {
     // Toast on opening a thread whose reply window has closed; fades after 8s (the composer stays disabled).
@@ -94,6 +96,24 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
     const t = setTimeout(() => setToastOpen(false), 8000);
     return () => clearTimeout(t);
   }, [thread?.id, windowClosed]);
+  // Open a thread at its newest message, and follow new ones while the reader is near the bottom
+  // (scrolled up reading history = left alone). Images/stickers load late, so onLoadCapture re-pins.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pinned = useRef(true);
+  const toBottom = () => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  };
+  useEffect(() => {
+    pinned.current = true;
+    toBottom();
+    // Arrow keys / PageUp / PageDown scroll the focused pane: hand focus to the messages on open,
+    // otherwise they keep scrolling the chat list that was just clicked.
+    scrollRef.current?.focus({ preventScroll: true });
+  }, [thread?.id]);
+  useEffect(() => {
+    if (pinned.current) toBottom();
+  }, [thread?.messages.length]);
   const [isGeneratingAiDraft, setIsGeneratingAiDraft] = useState(false);
   const [showSimulateDropdown, setShowSimulateDropdown] = useState(false);
   const [customSimulateText, setCustomSimulateText] = useState('');
@@ -125,9 +145,12 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
   const ageHours = Math.floor((customerMessageAgeMs(thread.messages, now) ?? 0) / 3_600_000);
   const ageLabel = ageHours >= 48 ? `${Math.floor(ageHours / 24)} days` : `${ageHours} hours`;
 
+  const hoursLeft = Math.max(1, Math.ceil((HUMAN_AGENT_WINDOW_MS - (customerMessageAgeMs(thread.messages, now) ?? 0)) / 3_600_000));
+  const leftLabel = hoursLeft >= 24 ? `${Math.floor(hoursLeft / 24)}d ${hoursLeft % 24}h` : `${hoursLeft}h`;
+
   const handleSend = async () => {
     const text = inputText.trim();
-    const photos = attached;
+    const photos = humanWindow ? [] : attached;
     if (windowClosed || (!text && photos.length === 0)) return;
     setInputText('');
     setAttached([]);
@@ -143,6 +166,10 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
     e.preventDefault();
     setDragOver(false);
     if (windowClosed) return;
+    if (humanWindow) {
+      setDropNote('Photos can only be sent within 24 hours of the customer’s last message.');
+      return;
+    }
     if (thread.channel !== 'instagram') {
       setDropNote('Sending photos works in Instagram chats only for now.');
       return;
@@ -180,13 +207,6 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
     }
   };
 
-  const cannedResponses = [
-    'Namaste! Ma store manager bolirahechu. Hajur lai kasto sahayog garna sakchu?',
-    'Hajur ko special request ma 10% discount approve bhayo! Coupon code: VINTAGE10',
-    'Hajur, Pokhara ma bholi bihana 11 baje bhitra express delivery arrange gardaichhau.',
-    'Hajur ko order dispatch bhyo! Tracking link: courier.np/track/SS98234'
-  ];
-
   const simulationQueries = [
     { label: '🇳🇵 Nepglish: Price & Delivery', text: 'Namaste! Esko price kati ho ani Pokhara ma delivery huncha?' },
     { label: '🚨 Escalation: Ask for Manager', text: 'Thik cha, malai discount chaiyeko cha. Manager sanga kura garnu cha.' },
@@ -208,6 +228,7 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false);
       }}
       onDrop={handleDrop}
+      data-print-chat
     >
       {dragOver && (
         <div className="absolute inset-0 z-40 bg-[#E09A25]/30 border-4 border-dashed border-[#B8251B] flex items-center justify-center pointer-events-none">
@@ -242,9 +263,23 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Quick Simulation Dropdown */}
-          <div className="relative">
+        <div className="flex items-center gap-2" data-print-hide>
+          {/* The browser's print dialog -> "Save to PDF": the whole chat as one file (print styles in globals.css) */}
+          <button
+            type="button"
+            onClick={() => {
+              const title = document.title; // the PDF's suggested file name
+              document.title = `Sanchar chat - ${thread.customerName} - ${new Date().toISOString().slice(0, 10)}`;
+              window.print();
+              document.title = title;
+            }}
+            className="pill bg-white text-black hover:bg-amber-100 cursor-pointer text-[9px]"
+          >
+            <FileDown className="w-3 h-3" />
+            SAVE CHAT (PDF)
+          </button>
+          {/* Quick Simulation Dropdown: demo only, so it never sits on top of a real customer's chat */}
+          {onSimulateInboundCustomerMessage && <div className="relative">
             <button
               id="simulate-customer-msg-btn"
               onClick={() => setShowSimulateDropdown(!showSimulateDropdown)}
@@ -305,7 +340,7 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
                 </div>
               </div>
             )}
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -314,13 +349,14 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
       {windowClosed && toastOpen && (
         <div
           role="alert"
+          data-print-hide
           className="absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[min(32rem,calc(100%-2rem))] bg-amber-100 text-[#1A1A1A] px-3 py-2.5 border-2 border-black shadow-[4px_4px_0px_#1A1A1A] flex items-start gap-2"
         >
           <Clock className="w-4 h-4 mt-0.5 text-[#B8251B] shrink-0" />
           <p className="flex-1 text-[11px] font-mono leading-snug">
             <span className="font-bold uppercase">Reply window closed.</span> This customer&apos;s last message was
             over {ageLabel} ago, and {thread.channel === 'whatsapp' ? 'WhatsApp' : thread.channel === 'facebook' ? 'Messenger' : 'Instagram'} only
-            allows replies within 24 hours. You can reply again once they message you.
+            {thread.channel === 'whatsapp' ? 'allows replies within 24 hours' : 'allows replies for up to 7 days'}. You can reply again once they message you.
           </p>
           <button
             type="button"
@@ -334,9 +370,28 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
       )}
 
       {/* Messages Scroll Area */}
-      <div className="flex-1 p-4 md:p-6 flex flex-col gap-5 overflow-y-auto">
+      <div
+        ref={scrollRef}
+        tabIndex={0}
+        aria-label="Messages"
+        data-print-scroll
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+        }}
+        onLoadCapture={() => {
+          if (pinned.current) toBottom();
+        }}
+        className="flex-1 p-4 md:p-6 flex flex-col gap-5 overflow-y-auto"
+      >
         {loading && thread.messages.length === 0 && <MessageSkeleton />}
-        {thread.messages.map((msg) => {
+        {thread.messages.map((msg, i) => {
+          // A small date line where the day changes, like Instagram's ("Today", "Yesterday", "Fri, Dec 4").
+          const day = dayLabel(msg.createdAt, now);
+          const sep = day && day !== dayLabel(thread.messages[i - 1]?.createdAt, now) && (
+            <p className="self-center text-[10px] font-mono text-black/50 uppercase tracking-wide">{day}</p>
+          );
+          return <React.Fragment key={msg.id}>{sep}{(() => {
           if (msg.sender === 'customer') {
             return (
               <div key={msg.id} className="flex flex-col gap-1 max-w-[85%] self-start items-start">
@@ -351,7 +406,6 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
                     {msg.text}
                     <Attachment msg={msg} />
                   </p>
-                  <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-black rotate-45 pointer-events-none"></div>
                 </div>
               </div>
             );
@@ -369,12 +423,17 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
                     SocialSync AI (RAG-Enabled)
                   </span>
                 </div>
-                <div className="matchbox-border p-3.5 mustard-bg relative text-left">
-                  <p className="text-sm font-mono leading-relaxed text-[#1A1A1A] italic select-text">
-                    {msg.text}
-                    <Attachment msg={msg} />
-                  </p>
-                  <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-[#B8251B] rotate-45 pointer-events-none"></div>
+                <div className="flex items-end gap-2">
+                  <div className="matchbox-border p-3.5 mustard-bg relative text-left">
+                    <p className="text-sm font-mono leading-relaxed text-[#1A1A1A] italic select-text">
+                      {msg.text}
+                      <Attachment msg={msg} />
+                    </p>
+                  </div>
+                  {/* AI avatar: marks the reply as the bot's at a glance */}
+                  <span title="Replied by AI" className="w-8 h-8 shrink-0 rounded-full border-2 border-black mustard-bg flex items-center justify-center">
+                    <Bot className="w-4 h-4 text-[#8F1810]" />
+                  </span>
                 </div>
 
                 {/* Metadata badges for AI response */}
@@ -407,35 +466,30 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
                   {msg.text}
                   <Attachment msg={msg} />
                 </p>
-                <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-[#1A2B4C] rotate-45 pointer-events-none"></div>
               </div>
-              <span className="text-[9px] font-bold bg-[#B8251B] text-white px-1.5 py-0.5 border border-black font-mono">
-                OPERATOR OVERRIDE SENT VIA GRAPH API
-              </span>
+              {msg.humanAgent && (
+                <span className="text-[9px] font-bold bg-[#B8251B] text-white px-1.5 py-0.5 border border-black font-mono">
+                  HUMAN AGENT REPLY (AFTER 24H)
+                </span>
+              )}
             </div>
           );
+          })()}</React.Fragment>;
         })}
       </div>
       </div>
 
-      {/* Canned Quick Responses Bar */}
-      <div className="px-4 py-2 border-t-2 border-black bg-[#FAF3E0] flex items-center gap-2 overflow-x-auto shrink-0">
-        <span className="text-[9px] font-bold text-[#1A2B4C] uppercase whitespace-nowrap font-serif">
-          QUICK REPLIES:
-        </span>
-        {cannedResponses.map((resText, i) => (
-          <button
-            key={i}
-            onClick={() => setInputText(resText)}
-            className="text-[10px] font-mono bg-white hover:bg-amber-100 border border-black px-2 py-1 whitespace-nowrap transition-colors cursor-pointer text-[#1A1A1A]"
-          >
-            {resText.slice(0, 32)}...
-          </button>
-        ))}
-      </div>
-
       {/* Bottom Reply Box */}
-      <div className="p-3 md:p-4 border-t-4 border-black bg-white flex flex-col gap-2 shrink-0">
+      <div data-print-hide className="p-3 md:p-4 border-t-4 border-black bg-white flex flex-col gap-2 shrink-0">
+        {humanWindow && (
+          <div role="status" className="bg-amber-100 border-2 border-black px-3 py-2 text-[11px] font-mono leading-snug flex items-start gap-2">
+            <Clock className="w-4 h-4 text-[#B8251B] shrink-0" />
+            <p>
+              <span className="font-bold uppercase">Human agent window.</span> The customer last wrote {ageLabel} ago.
+              Only a team member can reply; closes in {leftLabel}. Answer their question, no promotions.
+            </p>
+          </div>
+        )}
         {(attached.length > 0 || dropNote) && (
           <div className="flex flex-wrap items-center gap-2">
             {attached.map((m) => (
@@ -461,6 +515,8 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
             placeholder={
               windowClosed
                 ? 'Reply window closed: wait for the customer to message again'
+                : humanWindow
+                ? 'Reply as a human agent...'
                 : isEscalated
                 ? 'Human operator: type response in Nepali, Nepglish, or English...'
                 : 'Send message to customer across ' + thread.channel.toUpperCase() + '...'
@@ -475,7 +531,7 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
           <button
             id="generate-ai-draft-btn"
             onClick={handleGenerateAiDraft}
-            disabled={isGeneratingAiDraft || windowClosed}
+            disabled={isGeneratingAiDraft || windowState !== 'open'}
             className="pill mustard-bg text-black hover:bg-amber-400 cursor-pointer disabled:opacity-50 px-3 hidden sm:flex items-center gap-1.5"
             title="Ask Gemini RAG engine to suggest a draft response"
           >
@@ -489,13 +545,13 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
             disabled={windowClosed || (!inputText.trim() && attached.length === 0)}
             className="vermilion-bg text-white font-bold px-5 py-2 border-2 border-black shadow-[3px_3px_0px_black] hover:translate-x-[-1px] hover:translate-y-[-1px] active:translate-x-[2px] active:translate-y-[2px] cursor-pointer disabled:opacity-50 flex items-center gap-1.5 text-xs uppercase"
           >
-            <span>SEND</span>
+            <span>{humanWindow ? 'SEND AS HUMAN AGENT' : 'SEND'}</span>
             <Send className="w-3.5 h-3.5" />
           </button>
         </div>
 
         <div className="flex justify-between items-center text-[10px] font-mono text-[#1A1A1A]/70">
-          <span>Meta Customer Service Window: Active • Encryption: E2E Verified</span>
+          <span>Meta reply window: {windowState === 'open' ? 'Open (24h)' : humanWindow ? 'Human agent (7 days)' : 'Closed'}</span>
           <span className="text-[#8F1810] font-bold">
             {isEscalated ? 'Manual Human Mode (Auto-pilot suspended)' : 'Auto-pilot Standby'}
           </span>

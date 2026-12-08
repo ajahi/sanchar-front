@@ -1,34 +1,34 @@
 import React from 'react';
-import { Sparkles, Settings, Database, Flame, User, LogOut, Menu, X } from 'lucide-react';
+import { Settings, Database, User, LogOut, Menu, X } from 'lucide-react';
 import { MetaConnectionStatus, AuthUser } from '../types';
 import { SancharLogo } from './SancharLogo';
 import { ProfileModal } from './ProfileModal';
 
 interface HeaderProps {
-  businessName: string;
-  activeTab: 'inbox' | 'sandbox' | 'inventory' | 'settings' | 'dashboard';
-  setActiveTab: (tab: 'inbox' | 'dashboard' | 'sandbox' | 'inventory' | 'settings') => void;
+  activeTab: 'inbox' | 'inventory' | 'settings' | 'dashboard';
+  setActiveTab: (tab: 'inbox' | 'dashboard' | 'inventory' | 'settings') => void;
   metaStatus: MetaConnectionStatus;
   unresolvedEscalationsCount: number;
-  onOpenNewInboundModal: () => void;
   currentUser?: AuthUser | null;
   onOpenAuthPage?: () => void;
   onSignOut?: () => void;
-  canManage?: boolean; // owner/admin: shop info, channels, sandbox, staff. Agents get the inbox + dashboard only.
+  canManage?: boolean; // owner/admin: shop info, channels, staff. Agents get the inbox + dashboard only.
   onOpenStaff?: () => void;
+  onOpenPost?: () => void;
+  onOpenOrders?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  businessName,
   activeTab,
   setActiveTab,
   unresolvedEscalationsCount,
-  onOpenNewInboundModal,
   currentUser,
   onOpenAuthPage,
   onSignOut,
   canManage = true,
   onOpenStaff,
+  onOpenPost,
+  onOpenOrders,
 }) => {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [profileOpen, setProfileOpen] = React.useState(false);
@@ -40,19 +40,9 @@ export const Header: React.FC<HeaderProps> = ({
           <SancharLogo className="w-7 h-7 text-[#1A1A1A]" />
         </div>
         
-        <div>
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <h1 className="serif-heading text-lg sm:text-xl md:text-2xl tracking-tighter drop-shadow-[1px_1px_0px_#000]">
-              SANCHAR (सञ्चार)
-            </h1>
-            <span className="text-[8px] sm:text-[9px] bg-[#FAF3E0] text-[#1A1A1A] px-1 py-0.5 font-bold border border-black uppercase hidden md:inline-block">
-              Safety Match Grade
-            </span>
-          </div>
-          <p className="text-[10px] sm:text-[11px] text-[#FAF3E0]/90 font-mono tracking-wide truncate max-w-[200px] sm:max-w-xs md:max-w-md">
-            {businessName} • Omnichannel v21.0
-          </p>
-        </div>
+        <h1 className="serif-heading text-lg sm:text-xl md:text-2xl tracking-tighter drop-shadow-[1px_1px_0px_#000]">
+          SANCHAR (सञ्चार)
+        </h1>
       </div>
 
       {/* Hamburger (below lg only) */}
@@ -103,20 +93,11 @@ export const Header: React.FC<HeaderProps> = ({
           <span>DASHBOARD</span>
         </button>
 
-        {canManage && (<>
-        <button
-          id="nav-sandbox-btn"
-          onClick={() => setActiveTab('sandbox')}
-          className={`pill transition-all cursor-pointer ${
-            activeTab === 'sandbox'
-              ? 'mustard-bg text-black shadow-[2px_2px_0px_#1A1A1A]'
-              : 'aged-paper text-black opacity-90 hover:opacity-100'
-          }`}
-        >
-          <Sparkles className="w-3 h-3 text-[#B8251B]" />
-          <span>RAG SANDBOX</span>
+        <button id="nav-orders-btn" onClick={onOpenOrders} className="pill aged-paper text-black opacity-90 hover:opacity-100 cursor-pointer">
+          <span>ORDERS</span>
         </button>
 
+        {canManage && (<>
         <button
           id="nav-inventory-btn"
           onClick={() => setActiveTab('inventory')}
@@ -143,21 +124,14 @@ export const Header: React.FC<HeaderProps> = ({
           <span>CHANNELS</span>
         </button>
 
+        <button id="nav-post-btn" onClick={onOpenPost} className="pill mustard-bg text-black cursor-pointer">
+          <span>POST</span>
+        </button>
+
         <button id="nav-staff-btn" onClick={onOpenStaff} className="pill aged-paper text-black opacity-90 hover:opacity-100 cursor-pointer">
           <span>STAFF</span>
         </button>
         </>)}
-
-        {/* Quick inbound message simulation trigger */}
-        <button
-          id="trigger-inbound-btn"
-          onClick={onOpenNewInboundModal}
-          className="pill bg-[#1A1A1A] text-white hover:bg-black cursor-pointer shadow-[2px_2px_0px_#FAF3E0] flex items-center gap-1"
-          title="Simulate incoming WhatsApp/Instagram/Facebook customer query"
-        >
-          <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
-          <span>+ INBOUND</span>
-        </button>
       </div>
 
       {/* Account & Engine Status Indicators */}

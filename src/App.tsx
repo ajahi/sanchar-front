@@ -7,18 +7,18 @@ import {
   ChatMessage,
   AuthUser,
 } from './types';
-import { askAi, getMe, getMyTenant, listConversations, listMessages, logout, sendReply, sendShopMedia } from './api';
+import { askAi, getKnowledge, getMe, getMyTenant, listConversations, listMessages, logout, sendReply, sendShopMedia } from './api';
 import { initialInventory, initialMetaStatus, initialThreads } from './mockData';
 import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
 import { InboxFeed } from './components/InboxFeed';
 import { RightInspector } from './components/RightInspector';
 import { DashboardModal } from './components/DashboardModal';
-import { RAGSandboxModal } from './components/RAGSandboxModal';
 import { MetaSettingsModal } from './components/MetaSettingsModal';
+import { OrdersModal } from './components/OrdersModal';
+import { PostModal } from './components/PostModal';
 import { KnowledgeModal } from './components/KnowledgeModal';
 import { StaffModal } from './components/StaffModal';
-import { InboundSimulatorModal } from './components/InboundSimulatorModal';
 import { Footer } from './components/Footer';
 
 export default function App({ publicMode = false }: { publicMode?: boolean }) {
@@ -37,14 +37,14 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   // Navigation & Modals
   // Phones (< md) show one pane at a time, messenger-style: the chat list, or the open chat.
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
-  type Tab = 'inbox' | 'dashboard' | 'sandbox' | 'inventory' | 'settings';
+  type Tab = 'inbox' | 'dashboard' | 'inventory' | 'settings';
   const [activeTab, setActiveTab] = useState<Tab>('inbox');
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
-  const [isSandboxOpen, setIsSandboxOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isInventoryOpen, setIsInventoryOpen] = useState(false);
-  const [isInboundModalOpen, setIsInboundModalOpen] = useState(false);
   const [isStaffOpen, setIsStaffOpen] = useState(false);
+  const [isPostOpen, setIsPostOpen] = useState(false);
+  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [canManage, setCanManage] = useState(false); // owner/admin; agents get a locked-down UI (backend enforces it too)
 
   // Filters
@@ -124,7 +124,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   const handleTabChange = (tab: Tab) => {
     setActiveTab(tab);
     if (tab === 'dashboard') setIsDashboardOpen(true);
-    else if (tab === 'sandbox') setIsSandboxOpen(true);
     else if (tab === 'inventory') setIsInventoryOpen(true);
     else if (tab === 'settings') setIsSettingsOpen(true);
   };
@@ -132,11 +131,19 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   // Header tabs clicked on another page (e.g. /dashboard) arrive as /?tab=…; open that view once.
   useEffect(() => {
     const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab === 'dashboard' || tab === 'sandbox' || tab === 'inventory' || tab === 'settings') handleTabChange(tab);
-    if (tab === 'inbound') setIsInboundModalOpen(true);
+    if (tab === 'dashboard' || tab === 'inventory' || tab === 'settings') handleTabChange(tab);
     if (tab) window.history.replaceState(null, '', '/');
-    // First load after login: greet with the dashboard, then the conversations.
-    else if (!publicMode && !sessionStorage.getItem('ns_dashboard_seen')) handleTabChange('dashboard');
+    // First load after login: a workspace with no shop info yet starts there (the bot has nothing to answer from);
+    // otherwise greet with the dashboard, then the conversations. Agents may not edit shop info (403): dashboard.
+    else if (!publicMode && !sessionStorage.getItem('ns_dashboard_seen'))
+      getKnowledge()
+        .then((k) => k.topics.some((t) => t.content.trim()))
+        .catch(() => true)
+        .then((filled) => {
+          if (filled) return handleTabChange('dashboard');
+          sessionStorage.setItem('ns_dashboard_seen', '1'); // once per login, not on every reload
+          handleTabChange('inventory');
+        });
   }, []);
 
   // Human operator sending message to active thread
@@ -267,102 +274,29 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
     }
   };
 
-  // Ingest brand new inbound webhook
-  const handleTriggerInboundWebhook = async (payload: {
-    channel: ChannelType;
-    customerName: string;
-    customerHandle: string;
-    customerCity: string;
-    messageText: string;
-  }) => {
-    const newThreadId = `thread-${Date.now()}`;
-    const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    const newThread: ConversationThread = {
-      id: newThreadId,
-      channel: payload.channel,
-      customerName: payload.customerName,
-      customerHandle: payload.customerHandle,
-      customerCity: payload.customerCity,
-      lastSeen: 'Just now',
-      status: 'AUTO_PILOT',
-      unreadCount: 1,
-      detectedIntent: 'Inbound Customer Inquiry',
-      confidenceScore: 0.90,
-      ragSourceDoc: 'CATALOG_V2.PDF',
-      extractedEntities: [{ type: 'City', value: payload.customerCity }],
-      messages: [
-        {
-          id: `msg-init-${Date.now()}`,
-          sender: 'customer',
-          text: payload.messageText,
-          timestamp: timeNow,
-        },
-      ],
-    };
-
-    setThreads((prev) => [newThread, ...prev]);
-    setActiveThreadId(newThreadId);
-
-    // Call RAG for automated response
-    try {
-      const ragData = await askAi({ query: payload.messageText, channel: payload.channel, confidenceThreshold });
-
-      const aiMsg: ChatMessage = {
-        id: `msg-ai-${Date.now()}`,
-        sender: 'ai',
-        text: ragData.answer,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        confidence: ragData.confidence,
-        source: ragData.sources?.[0] || 'CATALOG_V2.PDF',
-        intent: ragData.intent,
-        needsHumanAlert: ragData.needsHuman,
-      };
-
-      setThreads((prev) =>
-        prev.map((t) => {
-          if (t.id === newThreadId) {
-            return {
-              ...t,
-              status: ragData.needsHuman ? 'NEEDS_HUMAN' : 'AUTO_PILOT',
-              detectedIntent: ragData.intent,
-              confidenceScore: ragData.confidence,
-              ragSourceDoc: ragData.sources?.[0] || 'CATALOG_V2.PDF',
-              escalationReason: ragData.needsHuman ? ragData.humanReason : undefined,
-              extractedEntities: ragData.entities || [],
-              messages: [...t.messages, aiMsg],
-            };
-          }
-          return t;
-        })
-      );
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   return (
     <div
       id="app-root-container"
       className="flex flex-col h-screen w-full overflow-hidden select-none"
       style={{
-        backgroundColor: '#F5EBE0',
-        fontFamily: '"Space Mono", "Courier New", Courier, monospace',
-        color: '#1A1A1A',
+        // theme vars come from body.theme-soft (cream) or ThemeScope on /new-theme
+        backgroundColor: 'var(--t-bg)',
+        fontFamily: 'var(--t-font)',
+        color: 'var(--t-text)',
       }}
     >
       {/* Top Vintage Matchbox Header */}
       <Header
-        businessName={businessName}
         activeTab={activeTab}
         setActiveTab={handleTabChange}
         metaStatus={metaStatus}
         unresolvedEscalationsCount={unresolvedEscalationsCount}
-        onOpenNewInboundModal={() => setIsInboundModalOpen(true)}
         currentUser={currentUser}
         onSignOut={handleSignOut}
         canManage={canManage}
         onOpenStaff={() => setIsStaffOpen(true)}
+        onOpenPost={() => setIsPostOpen(true)}
+        onOpenOrders={() => setIsOrdersOpen(true)}
       />
 
       {/* Main 12-Column High Density Workspace */}
@@ -399,7 +333,7 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
               thread={activeThread}
               onSendMessage={handleSendMessage}
               onSendMedia={handleSendMedia}
-              onSimulateInboundCustomerMessage={handleSimulateInboundCustomerMessage}
+              onSimulateInboundCustomerMessage={publicMode ? handleSimulateInboundCustomerMessage : undefined}
               confidenceThreshold={confidenceThreshold}
             />
           </div>
@@ -412,7 +346,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
             inventory={inventory}
             defaultLanguage={defaultLanguage}
             onChangeLanguage={(lang) => setDefaultLanguage(lang)}
-            onOpenSandbox={() => setIsSandboxOpen(true)}
             onOpenCatalog={() => setIsInventoryOpen(true)}
             onMediaSent={appendSentMedia}
           />
@@ -430,15 +363,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
           setIsDashboardOpen(false);
           setActiveTab('inbox');
         }}
-      />
-
-      <RAGSandboxModal
-        isOpen={isSandboxOpen}
-        onClose={() => {
-          setIsSandboxOpen(false);
-          setActiveTab('inbox');
-        }}
-        confidenceThreshold={confidenceThreshold}
       />
 
       <MetaSettingsModal
@@ -464,10 +388,16 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
 
       <StaffModal open={isStaffOpen} onClose={() => setIsStaffOpen(false)} />
 
-      <InboundSimulatorModal
-        isOpen={isInboundModalOpen}
-        onClose={() => setIsInboundModalOpen(false)}
-        onTriggerInbound={handleTriggerInboundWebhook}
+      <PostModal open={isPostOpen} onClose={() => setIsPostOpen(false)} />
+      <OrdersModal
+        open={isOrdersOpen}
+        onClose={() => setIsOrdersOpen(false)}
+        canManage={canManage}
+        onOpenChat={(id) => {
+          setIsOrdersOpen(false);
+          setActiveThreadId(id);
+          setMobileChatOpen(true);
+        }}
       />
     </div>
   );
