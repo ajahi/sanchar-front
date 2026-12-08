@@ -64,15 +64,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     <aside className="border-r-4 border-black flex flex-col p-3 gap-3 overflow-y-auto bg-[#F5EBE0] select-none h-full">
       {/* Channel Filters Ribbon */}
       <div className="matchbox-border p-2.5 aged-paper">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-[11px] font-black indigo-text uppercase tracking-wider font-serif">
-            OMNICHANNEL FEEDS
-          </p>
-          <span className="text-[10px] font-bold bg-[#1A1A1A] text-[#FAF3E0] px-1.5 py-0.2">
-            {threads.length} ACTIVE
-          </span>
-        </div>
-
         <div className="grid grid-cols-4 gap-1">
           <button
             id="filter-all"
@@ -120,11 +111,13 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           </button>
         </div>
 
-        {/* Needs Human quick toggle */}
+        {/* Needs Human toggle + Load older chats, one row */}
+        <div className="grid grid-cols-2 gap-1 mt-2">
         <button
           id="toggle-needs-human-btn"
           onClick={onToggleNeedsHumanFilter}
-          className={`w-full mt-2 py-1 px-2 text-[10px] font-black uppercase flex items-center justify-between border-2 border-black cursor-pointer transition-all ${
+          title="Show only chats that need a person"
+          className={`py-1 px-1.5 text-[10px] font-black uppercase flex items-center justify-between gap-1 border-2 border-black cursor-pointer transition-all ${
             filterNeedsHumanOnly
               ? 'bg-[#B8251B] text-white shadow-[2px_2px_0px_#1A1A1A]'
               : 'bg-white text-[#B8251B] hover:bg-red-50'
@@ -132,7 +125,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         >
           <span className="flex items-center gap-1">
             <AlertTriangle className="w-3 h-3 text-current" />
-            HUMAN ESCALATIONS
+            ESCALATIONS
           </span>
           <span className="px-1.5 py-0.2 bg-black text-white text-[9px] rounded-none">
             {threads.filter((t) => t.status === 'NEEDS_HUMAN').length}
@@ -145,11 +138,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           onClick={loadOlder}
           disabled={sync.busy}
           title="Fetch older Instagram and Messenger conversations from Meta (50 per click)"
-          className="w-full mt-2 py-1 px-2 text-[10px] font-black uppercase flex items-center justify-center gap-1 border-2 border-black bg-white text-[#1A2B4C] hover:bg-[#FAF3E0] cursor-pointer disabled:opacity-60"
+          className="py-1 px-1.5 text-[10px] font-black uppercase flex items-center justify-center gap-1 border-2 border-black bg-white text-[#1A2B4C] hover:bg-[#FAF3E0] cursor-pointer disabled:opacity-60"
         >
-          <History className={`w-3 h-3 ${sync.busy ? 'animate-spin' : ''}`} />
-          {sync.busy ? 'STARTING…' : 'LOAD OLDER CHATS'}
+          <History className={`w-3 h-3 shrink-0 ${sync.busy ? 'animate-spin' : ''}`} />
+          {sync.busy ? 'STARTING…' : 'OLDER CHATS'}
         </button>
+        </div>
         {sync.note && (
           <p role="status" className="mt-1 text-[10px] font-mono text-[#1A1A1A]/70">
             {sync.note}
@@ -159,10 +153,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
       {/* Threads List */}
       <div className="flex-1 flex flex-col gap-2 overflow-y-auto pr-1">
-        <p className="text-[10px] font-black uppercase text-[#1A1A1A]/70 px-1">
-          CONVERSATIONS ({filteredThreads.length})
-        </p>
-
         {loading ? (
           <div role="status" aria-label="Loading conversations" className="flex flex-col gap-2">
             {[0, 1, 2, 3].map((i) => (

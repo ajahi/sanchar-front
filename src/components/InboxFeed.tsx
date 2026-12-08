@@ -1,4 +1,4 @@
-import { askAi, customerMessageAgeMs, HUMAN_AGENT_WINDOW_MS, MEDIA_DRAG_TYPE, replyState, type ShopMedia } from '../api';
+import { askAi, customerMessageAgeMs, dayLabel, HUMAN_AGENT_WINDOW_MS, MEDIA_DRAG_TYPE, replyState, type ShopMedia } from '../api';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ConversationThread, ChatMessage, ChannelType } from '../types';
@@ -392,7 +392,13 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
         className="flex-1 p-4 md:p-6 flex flex-col gap-5 overflow-y-auto"
       >
         {loading && thread.messages.length === 0 && <MessageSkeleton />}
-        {thread.messages.map((msg) => {
+        {thread.messages.map((msg, i) => {
+          // A small date line where the day changes, like Instagram's ("Today", "Yesterday", "Fri, Dec 4").
+          const day = dayLabel(msg.createdAt, now);
+          const sep = day && day !== dayLabel(thread.messages[i - 1]?.createdAt, now) && (
+            <p className="self-center text-[10px] font-mono text-black/50 uppercase tracking-wide">{day}</p>
+          );
+          return <React.Fragment key={msg.id}>{sep}{(() => {
           if (msg.sender === 'customer') {
             return (
               <div key={msg.id} className="flex flex-col gap-1 max-w-[85%] self-start items-start">
@@ -470,6 +476,7 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
               </span>
             </div>
           );
+          })()}</React.Fragment>;
         })}
       </div>
       </div>

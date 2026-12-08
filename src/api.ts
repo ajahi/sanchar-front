@@ -137,6 +137,17 @@ interface MessageDto {
 const fmtTime = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+/** "Today", "Yesterday", "Fri, Dec 4", or "Fri, Dec 4, 2025" for another year; '' without a time. */
+export function dayLabel(iso: string | undefined, now = Date.now()): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  const year = d.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric';
+  return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year });
+}
+
 const toChatMessage = (m: MessageDto): ChatMessage => ({
   id: m.id,
   sender: m.sender_type === 'customer' ? 'customer' : m.sender_type === 'ai' ? 'ai' : 'human',
