@@ -406,7 +406,6 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
                     {msg.text}
                     <Attachment msg={msg} />
                   </p>
-                  <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-black rotate-45 pointer-events-none"></div>
                 </div>
               </div>
             );
@@ -424,12 +423,17 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
                     SocialSync AI (RAG-Enabled)
                   </span>
                 </div>
-                <div className="matchbox-border p-3.5 mustard-bg relative text-left">
-                  <p className="text-sm font-mono leading-relaxed text-[#1A1A1A] italic select-text">
-                    {msg.text}
-                    <Attachment msg={msg} />
-                  </p>
-                  <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-[#B8251B] rotate-45 pointer-events-none"></div>
+                <div className="flex items-end gap-2">
+                  <div className="matchbox-border p-3.5 mustard-bg relative text-left">
+                    <p className="text-sm font-mono leading-relaxed text-[#1A1A1A] italic select-text">
+                      {msg.text}
+                      <Attachment msg={msg} />
+                    </p>
+                  </div>
+                  {/* AI avatar: marks the reply as the bot's at a glance */}
+                  <span title="Replied by AI" className="w-8 h-8 shrink-0 rounded-full border-2 border-black mustard-bg flex items-center justify-center">
+                    <Bot className="w-4 h-4 text-[#8F1810]" />
+                  </span>
                 </div>
 
                 {/* Metadata badges for AI response */}
@@ -462,11 +466,12 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
                   {msg.text}
                   <Attachment msg={msg} />
                 </p>
-                <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-[#1A2B4C] rotate-45 pointer-events-none"></div>
               </div>
-              <span className="text-[9px] font-bold bg-[#B8251B] text-white px-1.5 py-0.5 border border-black font-mono">
-                {msg.humanAgent ? 'HUMAN AGENT REPLY (AFTER 24H)' : 'OPERATOR OVERRIDE SENT VIA GRAPH API'}
-              </span>
+              {msg.humanAgent && (
+                <span className="text-[9px] font-bold bg-[#B8251B] text-white px-1.5 py-0.5 border border-black font-mono">
+                  HUMAN AGENT REPLY (AFTER 24H)
+                </span>
+              )}
             </div>
           );
           })()}</React.Fragment>;
