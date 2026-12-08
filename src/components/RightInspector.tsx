@@ -1,14 +1,13 @@
 import React from 'react';
 import { ChatMessage, ConversationThread, InventoryItem } from '../types';
 import { ShopMediaPanel } from './ShopMediaPanel';
-import { Sparkles, MapPin, Tag, Box, BookOpen, Globe } from 'lucide-react';
+import { MapPin, Tag, Box, BookOpen, Globe } from 'lucide-react';
 
 interface RightInspectorProps {
   activeThread: ConversationThread | null;
   inventory: InventoryItem[];
   defaultLanguage: 'nepali' | 'nepglish' | 'english';
   onChangeLanguage: (lang: 'nepali' | 'nepglish' | 'english') => void;
-  onOpenSandbox: () => void;
   onOpenCatalog: () => void;
   onMediaSent: (msg: ChatMessage) => void;
 }
@@ -18,7 +17,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   inventory,
   defaultLanguage,
   onChangeLanguage,
-  onOpenSandbox,
   onOpenCatalog,
   onMediaSent,
 }) => {
@@ -76,7 +74,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             {activeThread.campaignName ? (
               <span className="text-emerald-800">● campaign: {activeThread.campaignName}</span>
             ) : (
-              <span className="text-[#B8251B]">○ not mapped yet: open CAMPAIGNS to link it</span>
+              <span className="text-[#B8251B]">○ not mapped to a campaign</span>
             )}
           </p>
         </div>
@@ -223,24 +221,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
         </div>
       </div>
 
-      {/* Interactive Testing Sandbox Button */}
-      <button
-        onClick={onOpenSandbox}
-        className="matchbox-border p-2.5 mustard-bg hover:bg-amber-400 cursor-pointer text-left transition-all group"
-      >
-        <div className="flex items-center justify-between">
-          <span className="serif-heading text-xs font-black text-black flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-[#B8251B]" />
-            OPEN RAG SANDBOX
-          </span>
-          <span className="text-[10px] font-mono group-hover:translate-x-1 transition-transform">
-            →
-          </span>
-        </div>
-        <p className="text-[10px] font-mono text-[#1A1A1A]/80 mt-1">
-          Test sample customer prompts & verify LLM output before live automation.
-        </p>
-      </button>
 
       {/* Active Channels Stamp Box */}
       <div className="mt-auto p-3 border-4 border-black text-center indigo-text bg-white shadow-[4px_4px_0px_#1A2B4C]">

@@ -1,21 +1,19 @@
 import React from 'react';
-import { Sparkles, Settings, Database, Flame, User, LogOut, Menu, X } from 'lucide-react';
+import { Settings, Database, User, LogOut, Menu, X } from 'lucide-react';
 import { MetaConnectionStatus, AuthUser } from '../types';
 import { SancharLogo } from './SancharLogo';
 import { ProfileModal } from './ProfileModal';
 
 interface HeaderProps {
-  activeTab: 'inbox' | 'sandbox' | 'inventory' | 'settings' | 'dashboard';
-  setActiveTab: (tab: 'inbox' | 'dashboard' | 'sandbox' | 'inventory' | 'settings') => void;
+  activeTab: 'inbox' | 'inventory' | 'settings' | 'dashboard';
+  setActiveTab: (tab: 'inbox' | 'dashboard' | 'inventory' | 'settings') => void;
   metaStatus: MetaConnectionStatus;
   unresolvedEscalationsCount: number;
-  onOpenNewInboundModal: () => void;
   currentUser?: AuthUser | null;
   onOpenAuthPage?: () => void;
   onSignOut?: () => void;
-  canManage?: boolean; // owner/admin: shop info, channels, sandbox, staff. Agents get the inbox + dashboard only.
+  canManage?: boolean; // owner/admin: shop info, channels, staff. Agents get the inbox + dashboard only.
   onOpenStaff?: () => void;
-  onOpenCampaigns?: () => void;
   onOpenPost?: () => void;
   onOpenOrders?: () => void;
 }
@@ -24,13 +22,11 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   setActiveTab,
   unresolvedEscalationsCount,
-  onOpenNewInboundModal,
   currentUser,
   onOpenAuthPage,
   onSignOut,
   canManage = true,
   onOpenStaff,
-  onOpenCampaigns,
   onOpenPost,
   onOpenOrders,
 }) => {
@@ -103,19 +99,6 @@ export const Header: React.FC<HeaderProps> = ({
 
         {canManage && (<>
         <button
-          id="nav-sandbox-btn"
-          onClick={() => setActiveTab('sandbox')}
-          className={`pill transition-all cursor-pointer ${
-            activeTab === 'sandbox'
-              ? 'mustard-bg text-black shadow-[2px_2px_0px_#1A1A1A]'
-              : 'aged-paper text-black opacity-90 hover:opacity-100'
-          }`}
-        >
-          <Sparkles className="w-3 h-3 text-[#B8251B]" />
-          <span>RAG SANDBOX</span>
-        </button>
-
-        <button
           id="nav-inventory-btn"
           onClick={() => setActiveTab('inventory')}
           className={`pill transition-all cursor-pointer ${
@@ -145,25 +128,10 @@ export const Header: React.FC<HeaderProps> = ({
           <span>POST</span>
         </button>
 
-        <button id="nav-campaigns-btn" onClick={onOpenCampaigns} className="pill aged-paper text-black opacity-90 hover:opacity-100 cursor-pointer">
-          <span>CAMPAIGNS</span>
-        </button>
-
         <button id="nav-staff-btn" onClick={onOpenStaff} className="pill aged-paper text-black opacity-90 hover:opacity-100 cursor-pointer">
           <span>STAFF</span>
         </button>
         </>)}
-
-        {/* Quick inbound message simulation trigger */}
-        <button
-          id="trigger-inbound-btn"
-          onClick={onOpenNewInboundModal}
-          className="pill bg-[#1A1A1A] text-white hover:bg-black cursor-pointer shadow-[2px_2px_0px_#FAF3E0] flex items-center gap-1"
-          title="Simulate incoming WhatsApp/Instagram/Facebook customer query"
-        >
-          <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
-          <span>+ INBOUND</span>
-        </button>
       </div>
 
       {/* Account & Engine Status Indicators */}

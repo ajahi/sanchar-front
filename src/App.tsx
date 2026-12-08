@@ -14,14 +14,11 @@ import { SidebarNav } from './components/SidebarNav';
 import { InboxFeed } from './components/InboxFeed';
 import { RightInspector } from './components/RightInspector';
 import { DashboardModal } from './components/DashboardModal';
-import { RAGSandboxModal } from './components/RAGSandboxModal';
 import { MetaSettingsModal } from './components/MetaSettingsModal';
-import { CampaignsModal } from './components/CampaignsModal';
 import { OrdersModal } from './components/OrdersModal';
 import { PostModal } from './components/PostModal';
 import { KnowledgeModal } from './components/KnowledgeModal';
 import { StaffModal } from './components/StaffModal';
-import { InboundSimulatorModal } from './components/InboundSimulatorModal';
 import { Footer } from './components/Footer';
 
 export default function App({ publicMode = false }: { publicMode?: boolean }) {
@@ -40,15 +37,12 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   // Navigation & Modals
   // Phones (< md) show one pane at a time, messenger-style: the chat list, or the open chat.
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
-  type Tab = 'inbox' | 'dashboard' | 'sandbox' | 'inventory' | 'settings';
+  type Tab = 'inbox' | 'dashboard' | 'inventory' | 'settings';
   const [activeTab, setActiveTab] = useState<Tab>('inbox');
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
-  const [isSandboxOpen, setIsSandboxOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isInventoryOpen, setIsInventoryOpen] = useState(false);
-  const [isInboundModalOpen, setIsInboundModalOpen] = useState(false);
   const [isStaffOpen, setIsStaffOpen] = useState(false);
-  const [isCampaignsOpen, setIsCampaignsOpen] = useState(false);
   const [isPostOpen, setIsPostOpen] = useState(false);
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [canManage, setCanManage] = useState(false); // owner/admin; agents get a locked-down UI (backend enforces it too)
@@ -130,7 +124,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   const handleTabChange = (tab: Tab) => {
     setActiveTab(tab);
     if (tab === 'dashboard') setIsDashboardOpen(true);
-    else if (tab === 'sandbox') setIsSandboxOpen(true);
     else if (tab === 'inventory') setIsInventoryOpen(true);
     else if (tab === 'settings') setIsSettingsOpen(true);
   };
@@ -138,8 +131,7 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   // Header tabs clicked on another page (e.g. /dashboard) arrive as /?tab=…; open that view once.
   useEffect(() => {
     const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab === 'dashboard' || tab === 'sandbox' || tab === 'inventory' || tab === 'settings') handleTabChange(tab);
-    if (tab === 'inbound') setIsInboundModalOpen(true);
+    if (tab === 'dashboard' || tab === 'inventory' || tab === 'settings') handleTabChange(tab);
     if (tab) window.history.replaceState(null, '', '/');
     // First load after login: a workspace with no shop info yet starts there (the bot has nothing to answer from);
     // otherwise greet with the dashboard, then the conversations. Agents may not edit shop info (403): dashboard.
@@ -282,80 +274,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
     }
   };
 
-  // Ingest brand new inbound webhook
-  const handleTriggerInboundWebhook = async (payload: {
-    channel: ChannelType;
-    customerName: string;
-    customerHandle: string;
-    customerCity: string;
-    messageText: string;
-  }) => {
-    const newThreadId = `thread-${Date.now()}`;
-    const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    const newThread: ConversationThread = {
-      id: newThreadId,
-      channel: payload.channel,
-      customerName: payload.customerName,
-      customerHandle: payload.customerHandle,
-      customerCity: payload.customerCity,
-      lastSeen: 'Just now',
-      status: 'AUTO_PILOT',
-      unreadCount: 1,
-      detectedIntent: 'Inbound Customer Inquiry',
-      confidenceScore: 0.90,
-      ragSourceDoc: 'CATALOG_V2.PDF',
-      extractedEntities: [{ type: 'City', value: payload.customerCity }],
-      messages: [
-        {
-          id: `msg-init-${Date.now()}`,
-          sender: 'customer',
-          text: payload.messageText,
-          timestamp: timeNow,
-        },
-      ],
-    };
-
-    setThreads((prev) => [newThread, ...prev]);
-    setActiveThreadId(newThreadId);
-
-    // Call RAG for automated response
-    try {
-      const ragData = await askAi({ query: payload.messageText, channel: payload.channel, confidenceThreshold });
-
-      const aiMsg: ChatMessage = {
-        id: `msg-ai-${Date.now()}`,
-        sender: 'ai',
-        text: ragData.answer,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        confidence: ragData.confidence,
-        source: ragData.sources?.[0] || 'CATALOG_V2.PDF',
-        intent: ragData.intent,
-        needsHumanAlert: ragData.needsHuman,
-      };
-
-      setThreads((prev) =>
-        prev.map((t) => {
-          if (t.id === newThreadId) {
-            return {
-              ...t,
-              status: ragData.needsHuman ? 'NEEDS_HUMAN' : 'AUTO_PILOT',
-              detectedIntent: ragData.intent,
-              confidenceScore: ragData.confidence,
-              ragSourceDoc: ragData.sources?.[0] || 'CATALOG_V2.PDF',
-              escalationReason: ragData.needsHuman ? ragData.humanReason : undefined,
-              extractedEntities: ragData.entities || [],
-              messages: [...t.messages, aiMsg],
-            };
-          }
-          return t;
-        })
-      );
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   return (
     <div
       id="app-root-container"
@@ -373,12 +291,10 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
         setActiveTab={handleTabChange}
         metaStatus={metaStatus}
         unresolvedEscalationsCount={unresolvedEscalationsCount}
-        onOpenNewInboundModal={() => setIsInboundModalOpen(true)}
         currentUser={currentUser}
         onSignOut={handleSignOut}
         canManage={canManage}
         onOpenStaff={() => setIsStaffOpen(true)}
-        onOpenCampaigns={() => setIsCampaignsOpen(true)}
         onOpenPost={() => setIsPostOpen(true)}
         onOpenOrders={() => setIsOrdersOpen(true)}
       />
@@ -430,7 +346,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
             inventory={inventory}
             defaultLanguage={defaultLanguage}
             onChangeLanguage={(lang) => setDefaultLanguage(lang)}
-            onOpenSandbox={() => setIsSandboxOpen(true)}
             onOpenCatalog={() => setIsInventoryOpen(true)}
             onMediaSent={appendSentMedia}
           />
@@ -448,15 +363,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
           setIsDashboardOpen(false);
           setActiveTab('inbox');
         }}
-      />
-
-      <RAGSandboxModal
-        isOpen={isSandboxOpen}
-        onClose={() => {
-          setIsSandboxOpen(false);
-          setActiveTab('inbox');
-        }}
-        confidenceThreshold={confidenceThreshold}
       />
 
       <MetaSettingsModal
@@ -482,7 +388,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
 
       <StaffModal open={isStaffOpen} onClose={() => setIsStaffOpen(false)} />
 
-      <CampaignsModal open={isCampaignsOpen} onClose={() => setIsCampaignsOpen(false)} />
       <PostModal open={isPostOpen} onClose={() => setIsPostOpen(false)} />
       <OrdersModal
         open={isOrdersOpen}
@@ -493,12 +398,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
           setActiveThreadId(id);
           setMobileChatOpen(true);
         }}
-      />
-
-      <InboundSimulatorModal
-        isOpen={isInboundModalOpen}
-        onClose={() => setIsInboundModalOpen(false)}
-        onTriggerInbound={handleTriggerInboundWebhook}
       />
     </div>
   );

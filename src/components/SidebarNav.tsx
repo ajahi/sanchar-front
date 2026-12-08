@@ -125,7 +125,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         >
           <span className="flex items-center gap-1">
             <AlertTriangle className="w-3 h-3 text-current" />
-            ESCALATIONS
+            HANDOVER
           </span>
           <span className="px-1.5 py-0.2 bg-black text-white text-[9px] rounded-none">
             {threads.filter((t) => t.status === 'NEEDS_HUMAN').length}

@@ -207,13 +207,6 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
     }
   };
 
-  const cannedResponses = [
-    'Namaste! Ma store manager bolirahechu. Hajur lai kasto sahayog garna sakchu?',
-    'Hajur ko special request ma 10% discount approve bhayo! Coupon code: VINTAGE10',
-    'Hajur, Pokhara ma bholi bihana 11 baje bhitra express delivery arrange gardaichhau.',
-    'Hajur ko order dispatch bhyo! Tracking link: courier.np/track/SS98234'
-  ];
-
   const simulationQueries = [
     { label: '🇳🇵 Nepglish: Price & Delivery', text: 'Namaste! Esko price kati ho ani Pokhara ma delivery huncha?' },
     { label: '🚨 Escalation: Ask for Manager', text: 'Thik cha, malai discount chaiyeko cha. Manager sanga kura garnu cha.' },
@@ -479,22 +472,6 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
           })()}</React.Fragment>;
         })}
       </div>
-      </div>
-
-      {/* Canned Quick Responses Bar */}
-      <div data-print-hide className="px-4 py-2 border-t-2 border-black bg-[#FAF3E0] flex items-center gap-2 overflow-x-auto shrink-0">
-        <span className="text-[9px] font-bold text-[#1A2B4C] uppercase whitespace-nowrap font-serif">
-          QUICK REPLIES:
-        </span>
-        {cannedResponses.map((resText, i) => (
-          <button
-            key={i}
-            onClick={() => setInputText(resText)}
-            className="text-[10px] font-mono bg-white hover:bg-amber-100 border border-black px-2 py-1 whitespace-nowrap transition-colors cursor-pointer text-[#1A1A1A]"
-          >
-            {resText.slice(0, 32)}...
-          </button>
-        ))}
       </div>
 
       {/* Bottom Reply Box */}

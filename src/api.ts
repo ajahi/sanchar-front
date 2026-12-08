@@ -625,61 +625,6 @@ export const sendShopMedia = (conversationId: string, mediaId: string) =>
     toChatMessage(await asJson<MessageDto>(r, 'Could not send the image'))
   );
 
-// ---- Campaigns: what each ad promotes (price, blurb, photos) and which ads / ref codes map to it ----
-export interface Campaign {
-  id: string;
-  name: string;
-  price: number | null; // whole rupees
-  blurb: string | null;
-  details: string | null; // colours, sizes, stock...: the AI answers this campaign's chats from it
-  status: 'active' | 'paused';
-  photo_count: number;
-  ig_post_id: string | null; // set once posted to Instagram from Sanchar
-  ig_permalink: string | null;
-}
-
-export interface CampaignLink {
-  id: string;
-  kind: 'ad' | 'ref';
-  external_id: string;
-  ad_title: string | null;
-  ad_image_url: string | null;
-  campaign_id: string | null; // null: an ad we have seen but nobody has mapped yet
-  created_at: string;
-}
-
-export const listCampaigns = () => fetch('/api/v1/campaigns').then((r) => asJson<Campaign[]>(r, 'Could not load campaigns'));
-
-export const createCampaign = (body: { name: string; price: number | null; blurb: string | null; details?: string | null }) =>
-  sendJson('POST', '/api/v1/campaigns', body).then((r) => asJson<Campaign>(r, 'Could not create the campaign'));
-
-export const updateCampaign = (
-  id: string,
-  patch: { name?: string; price?: number | null; blurb?: string | null; details?: string | null; status?: 'active' | 'paused' }
-) => sendJson('PATCH', `/api/v1/campaigns/${id}`, patch).then((r) => asJson<Campaign>(r, 'Could not save the campaign'));
-
-// Posts one of the campaign's uploaded photos to the shop's Instagram feed; the campaign keeps the post id.
-export const publishCampaign = (id: string, media_id: string, caption: string) =>
-  sendJson('POST', `/api/v1/campaigns/${id}/publish`, { media_id, caption }).then((r) => asJson<Campaign>(r, 'Could not post to Instagram'));
-
-export const deleteCampaign = async (id: string): Promise<void> => {
-  const res = await fetch(`/api/v1/campaigns/${id}`, { method: 'DELETE' });
-  if (!res.ok) await asJson<unknown>(res, 'Could not delete the campaign');
-};
-
-export const listCampaignLinks = () =>
-  fetch('/api/v1/campaigns/links').then((r) => asJson<CampaignLink[]>(r, 'Could not load ads'));
-
-export const addCampaignLink = (kind: 'ad' | 'ref', external_id: string, campaign_id: string | null) =>
-  sendJson('POST', '/api/v1/campaigns/links', { kind, external_id, campaign_id }).then((r) =>
-    asJson<CampaignLink>(r, 'Could not add the link')
-  );
-
-export const mapCampaignLink = (id: string, campaign_id: string | null) =>
-  sendJson('PATCH', `/api/v1/campaigns/links/${id}`, { campaign_id }).then((r) =>
-    asJson<CampaignLink>(r, 'Could not map the ad')
-  );
-
 // ---- Orders: every customer who gave a phone number, with the order the bot collected (if any) ----
 export type LeadStatus = 'new' | 'confirmed' | 'cancelled';
 
