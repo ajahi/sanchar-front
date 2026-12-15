@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Database, ImagePlus, Plus, Send, Trash2 } from 'lucide-react';
+import { Database, ImagePlus, Plus, Power, Send, Trash2 } from 'lucide-react';
 import { addKnowledgeTopic, deleteKnowledgeTopic, getKnowledge, listShopMedia, saveKnowledgeTopic, setKnowledgeAi, testBot, type Knowledge, type KnowledgeTopic, type ShopMedia } from '../api';
 import { Modal } from './Modal';
 import { PhotoTaggerModal } from './PhotoTaggerModal';
@@ -133,58 +133,52 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
               </section>
             )}
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E6D9BF] bg-[#FFFBF2] p-3">
-              <div>
-                <p className="font-semibold">AI auto-reply is {data.ai_enabled ? 'on' : 'off'}</p>
-                <p className="text-xs text-[#6B5D4F]">
-                  When on, Sanchar answers customers on your connected channels using only the topics below. When you reply to a
-                  customer yourself, it stays quiet for 10 minutes, then takes over again.
-                </p>
-                {!hasSaved && !data.ai_enabled && <p className="mt-1 text-xs font-semibold text-[#CC3316]">Add and save some shop info to switch it on.</p>}
-              </div>
+            <div className="grid grid-cols-[7rem_1fr_1fr] gap-3">
               <button
                 role="switch"
                 aria-checked={data.ai_enabled}
                 aria-label="AI auto-reply"
-                className={`shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${data.ai_enabled ? 'bg-[#DDF5E8] text-[#11643D]' : 'bg-[#EFE6D4] text-[#6B5D4F]'}`}
+                title={!hasSaved && !data.ai_enabled ? 'Add and save some shop info to switch it on' : 'When on, Sanchar answers customers using only the topics below. It stays quiet for 10 minutes after you reply yourself.'}
                 disabled={busy || (!hasSaved && !data.ai_enabled)}
                 onClick={toggleAi}
+                className={`flex h-28 w-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${data.ai_enabled ? 'border-[#11643D] bg-[#DDF5E8] text-[#11643D]' : 'border-[#E6D9BF] bg-[#EFE6D4] text-[#6B5D4F]'}`}
               >
-                {data.ai_enabled ? 'On · turn off' : 'Off · turn on'}
+                <Power className="h-7 w-7" />
+                <span>AI auto-reply</span>
+                <span className="text-base font-bold">{data.ai_enabled ? 'ON' : 'OFF'}</span>
               </button>
-            </div>
 
-            <StoreStatusCard />
+              <StoreStatusCard />
 
-            <section className="space-y-2 rounded-2xl border border-[#E6D9BF] bg-[#FFFBF2] p-3">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex h-28 flex-col justify-between rounded-xl border border-[#E6D9BF] bg-[#FFFBF2] p-3">
                 <div>
-                  <h3 className="font-semibold">Photos {photos.length > 0 && <span className="font-normal text-[#6B5D4F]">({photos.length})</span>}</h3>
-                  <p className="text-xs text-[#6B5D4F]">
-                    Upload photos of your products. When a customer asks about one, the bot sends the matching photo. Give each a name and tags (type, colour).
+                  <p className="flex items-center gap-1.5 text-sm font-semibold">
+                    <ImagePlus className="h-4 w-4 shrink-0" />
+                    Photos {photos.length > 0 && <span className="font-normal text-[#6B5D4F]">({photos.length})</span>}
                   </p>
+                  {photos.length > 0 ? (
+                    <div className="mt-1 flex gap-1">
+                      {photos.slice(0, 4).map((m) => (
+                        <button key={m.id} className="h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded border border-[#E6D9BF]" title={m.title || 'Add a name and tags'} onClick={() => setTagging([m])}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={m.url} alt={m.title ?? 'shop photo'} referrerPolicy="no-referrer" className={`h-full w-full object-cover ${m.in_stock ? '' : 'opacity-50 grayscale'}`} />
+                        </button>
+                      ))}
+                      {photos.length > 4 && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-[#F1E6CC]/60 text-[10px] text-[#6B5D4F]">+{photos.length - 4}</span>}
+                    </div>
+                  ) : (
+                    <p className="mt-0.5 line-clamp-2 text-xs text-[#6B5D4F]">The bot sends the photo a customer asks about.</p>
+                  )}
                 </div>
-                <button
-                  className="matchbox-button-primary flex shrink-0 cursor-pointer items-center gap-1 px-3 py-1.5 text-xs font-semibold"
-                  onClick={() => setTagging([])}
-                >
-                  <ImagePlus className="h-3 w-3" />
+                <button className="matchbox-button-primary flex cursor-pointer items-center gap-1 self-start px-3 py-1 text-xs font-semibold" onClick={() => setTagging([])}>
+                  <Plus className="h-3 w-3" />
                   Upload
                 </button>
+                {tagging && <PhotoTaggerModal start={tagging} vocabulary={vocabulary} onSaved={photoSaved} onClose={() => setTagging(null)} />}
               </div>
-              {photos.length > 0 && (
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {photos.slice(0, 12).map((m) => (
-                    <button key={m.id} className="relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-[#E6D9BF]" title={m.title || 'Add a name and tags'} onClick={() => setTagging([m])}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={m.url} alt={m.title ?? 'shop photo'} referrerPolicy="no-referrer" className={`h-full w-full object-cover ${m.in_stock ? '' : 'opacity-50 grayscale'}`} />
-                    </button>
-                  ))}
-                  {photos.length > 12 && <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-[#F1E6CC]/60 text-xs text-[#6B5D4F]">+{photos.length - 12}</span>}
-                </div>
-              )}
-              {tagging && <PhotoTaggerModal start={tagging} vocabulary={vocabulary} onSaved={photoSaved} onClose={() => setTagging(null)} />}
-            </section>
+            </div>
+
+            {!hasSaved && !data.ai_enabled && <p className="-mt-2 text-xs font-semibold text-[#CC3316]">Add and save some shop info to switch AI auto-reply on.</p>}
 
             <p className="text-[#6B5D4F]">
               Add a topic for each thing your customers ask about, and write the answers the bot should give. The bot only
