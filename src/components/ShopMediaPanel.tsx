@@ -27,10 +27,14 @@ export const ShopMediaPanel: React.FC<Props> = ({ activeThread, onSent }) => {
   const [tagging, setTagging] = useState<ShopMedia[] | null>(null); // open tagger: [] = upload new, [m] = edit m
 
   useEffect(() => {
-    listShopMedia()
-      .then(setItems)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
+    const load = () =>
+      listShopMedia()
+        .then(setItems)
+        .catch((e: Error) => setError(e.message))
+        .finally(() => setLoading(false));
+    load();
+    window.addEventListener('shop-media-changed', load); // an upload from the Shop Info window
+    return () => window.removeEventListener('shop-media-changed', load);
   }, []);
 
   const replace = (m: ShopMedia) => setItems((prev) => prev.map((x) => (x.id === m.id ? m : x)));

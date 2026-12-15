@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Database, Plus, Send, Trash2 } from 'lucide-react';
-import { addKnowledgeTopic, deleteKnowledgeTopic, getKnowledge, saveKnowledgeTopic, setKnowledgeAi, testBot, type Knowledge, type KnowledgeTopic } from '../api';
+import { Database, ImagePlus, Plus, Send, Trash2 } from 'lucide-react';
+import { addKnowledgeTopic, deleteKnowledgeTopic, getKnowledge, listShopMedia, saveKnowledgeTopic, setKnowledgeAi, testBot, type Knowledge, type KnowledgeTopic, type ShopMedia } from '../api';
 import { Modal } from './Modal';
+import { PhotoTaggerModal } from './PhotoTaggerModal';
 import { Skeleton } from './Skeleton';
 import { StoreStatusCard } from './StoreStatusCard';
 
@@ -25,6 +26,8 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const [question, setQuestion] = useState('');
   const [testing, setTesting] = useState(false);
   const [answer, setAnswer] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<ShopMedia[]>([]);
+  const [tagging, setTagging] = useState<ShopMedia[] | null>(null); // [] = pick files to upload, [m] = edit m
 
   const draftOf = (t: KnowledgeTopic): Draft => ({ title: t.title, content: t.content });
   const load = () =>
@@ -41,6 +44,7 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
     setSaved(false);
     setAnswer(null);
     load();
+    listShopMedia().then(setPhotos).catch(() => {}); // a failed photo list must not block the topics
   }, [isOpen]);
 
   const topics = data?.topics ?? [];
@@ -52,6 +56,13 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const hasSaved = topics.some((t) => t.content);
   const have = new Set(topics.map((t) => t.title.toLowerCase()));
   const starters = (data?.suggestions[kind] ?? []).filter((s) => !have.has(s.title.toLowerCase()));
+
+  // Same photos as the Shop Photos panel; tell it to reload so both lists agree.
+  const photoSaved = (m: ShopMedia, isNew: boolean) => {
+    setPhotos((all) => (isNew ? [m, ...all] : all.map((x) => (x.id === m.id ? m : x))));
+    window.dispatchEvent(new Event('shop-media-changed'));
+  };
+  const vocabulary = [...new Set(photos.flatMap((m) => m.tags ?? []))].sort();
 
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -144,6 +155,36 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
             </div>
 
             <StoreStatusCard />
+
+            <section className="space-y-2 rounded-2xl border border-[#E6D9BF] bg-[#FFFBF2] p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold">Photos {photos.length > 0 && <span className="font-normal text-[#6B5D4F]">({photos.length})</span>}</h3>
+                  <p className="text-xs text-[#6B5D4F]">
+                    Upload photos of your products. When a customer asks about one, the bot sends the matching photo. Give each a name and tags (type, colour).
+                  </p>
+                </div>
+                <button
+                  className="matchbox-button-primary flex shrink-0 cursor-pointer items-center gap-1 px-3 py-1.5 text-xs font-semibold"
+                  onClick={() => setTagging([])}
+                >
+                  <ImagePlus className="h-3 w-3" />
+                  Upload
+                </button>
+              </div>
+              {photos.length > 0 && (
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {photos.slice(0, 12).map((m) => (
+                    <button key={m.id} className="relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-[#E6D9BF]" title={m.title || 'Add a name and tags'} onClick={() => setTagging([m])}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={m.url} alt={m.title ?? 'shop photo'} referrerPolicy="no-referrer" className={`h-full w-full object-cover ${m.in_stock ? '' : 'opacity-50 grayscale'}`} />
+                    </button>
+                  ))}
+                  {photos.length > 12 && <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-[#F1E6CC]/60 text-xs text-[#6B5D4F]">+{photos.length - 12}</span>}
+                </div>
+              )}
+              {tagging && <PhotoTaggerModal start={tagging} vocabulary={vocabulary} onSaved={photoSaved} onClose={() => setTagging(null)} />}
+            </section>
 
             <p className="text-[#6B5D4F]">
               Add a topic for each thing your customers ask about, and write the answers the bot should give. The bot only
