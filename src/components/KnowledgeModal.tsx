@@ -154,7 +154,7 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
                 <div>
                   <p className="flex items-center gap-1.5 text-sm font-semibold">
                     <ImagePlus className="h-4 w-4 shrink-0" />
-                    Photos {photos.length > 0 && <span className="font-normal text-[#6B5D4F]">({photos.length})</span>}
+                    Shop photo {photos.length > 0 && <span className="font-normal text-[#6B5D4F]">({photos.length})</span>}
                   </p>
                   {photos.length > 0 ? (
                     <div className="mt-1 flex gap-1">

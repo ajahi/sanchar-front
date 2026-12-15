@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ImagePlus, Send, Trash2 } from 'lucide-react';
+import { ImagePlus, Pencil, Send, Trash2 } from 'lucide-react';
 import type { ChatMessage, ConversationThread } from '../types';
 import {
   MEDIA_DRAG_TYPE,
@@ -127,14 +127,20 @@ export const ShopMediaPanel: React.FC<Props> = ({ activeThread, onSent }) => {
                 </button>
               )}
             </div>
-            <button
-              title={m.tags?.length ? `Tags: ${m.tags.join(', ')}` : 'Add a name and tags'}
-              onClick={() => setTagging([m])}
-              className="text-[9px] font-mono truncate px-1 pt-0.5 text-left cursor-pointer hover:underline"
-            >
-              {m.title || 'Add name'}
-              {!!m.tags?.length && <span className="text-black/50"> · {m.tags.length} tags</span>}
-            </button>
+            <div className="flex items-center gap-1 px-1 pt-0.5">
+              <span className="text-[9px] font-mono truncate flex-1" title={m.title ?? ''}>{m.title || 'No name'}</span>
+              <button
+                title={m.tags?.length ? `Edit name and tags: ${m.tags.join(', ')}` : 'Add a name and tags'}
+                aria-label="Edit name and tags"
+                onClick={() => setTagging([m])}
+                className="shrink-0 cursor-pointer text-black/60 hover:text-[#B8251B]"
+              >
+                <Pencil className="w-3 h-3" />
+              </button>
+            </div>
+            <p className="text-[8px] font-mono truncate px-1 text-black/50" title={m.tags?.join(', ')}>
+              {m.tags?.length ? m.tags.join(', ') : 'no tags'}
+            </p>
             <div className="flex border-t border-black/30 mt-0.5">
               <button
                 disabled={!canSend || busy === m.id}
