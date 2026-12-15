@@ -62,27 +62,29 @@ export function StoreStatusCard() {
   const text = message.trim() || null;
   const closed = status.closed;
   return (
-    <div
-      className={`flex h-28 flex-col justify-between rounded-xl border p-3 ${closed ? 'border-[#CC3316]/50 bg-[#FDECE8]' : 'border-[#E6D9BF] bg-[#FFFBF2]'}`}
-      aria-label="Shop open or closed"
-    >
-      <div>
-        <p className="flex items-center gap-1.5 text-sm font-semibold">
-          {closed ? <DoorClosed className="h-4 w-4 shrink-0 text-[#B8251B]" /> : <DoorOpen className="h-4 w-4 shrink-0 text-[#11643D]" />}
-          {closed ? 'Shop closed' : 'Shop open'}
-        </p>
-        <p className="mt-0.5 line-clamp-2 text-xs text-[#6B5D4F]">
-          {closed ? `Closed ${untilText(status)}. No orders taken.` : 'Closing for today or a holiday? Set it here.'}
-        </p>
-      </div>
+    <div className="h-28">
       <button
-        className="matchbox-button-secondary cursor-pointer self-start px-3 py-1 text-xs font-semibold"
+        aria-label="Shop open or closed"
         onClick={() => {
           setError(null);
           setShow(true);
         }}
+        className={`flex h-full w-full cursor-pointer flex-col justify-between rounded-xl border-2 p-3 text-left shadow-[3px_3px_0px_#1A1A1A] transition active:translate-x-px active:translate-y-px active:shadow-none ${
+          closed ? 'border-[#CC3316] bg-[#FDECE8] hover:bg-[#FBDDD6]' : 'border-[#11643D] bg-[#DDF5E8] hover:bg-[#CBEFDB]'
+        }`}
       >
-        {closed ? 'Manage' : 'Close shop…'}
+        <span className="block">
+          <span className={`flex items-center gap-1.5 text-sm font-bold ${closed ? 'text-[#B8251B]' : 'text-[#11643D]'}`}>
+            {closed ? <DoorClosed className="h-5 w-5 shrink-0" /> : <DoorOpen className="h-5 w-5 shrink-0" />}
+            {closed ? 'SHOP CLOSED' : 'SHOP OPEN'}
+          </span>
+          <span className="mt-0.5 line-clamp-2 block text-xs text-[#4A3F33]">
+            {closed ? `Closed ${untilText(status)}. No orders taken.` : 'Closing for today or a holiday?'}
+          </span>
+        </span>
+        <span className={`self-start rounded-md px-3 py-1 text-xs font-bold text-white ${closed ? 'bg-[#11643D]' : 'bg-[#CC3316]'}`}>
+          {closed ? 'Reopen / edit message' : 'Close shop…'}
+        </span>
       </button>
 
       <Modal open={show} onClose={() => setShow(false)} title={closed ? 'Shop is closed' : 'Close the shop'} icon={closed ? DoorClosed : DoorOpen} size="sm">

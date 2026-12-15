@@ -5,6 +5,7 @@ import { Database, ImagePlus, Plus, Power, Send, Trash2 } from 'lucide-react';
 import { addKnowledgeTopic, deleteKnowledgeTopic, getKnowledge, listShopMedia, saveKnowledgeTopic, setKnowledgeAi, testBot, type Knowledge, type KnowledgeTopic, type ShopMedia } from '../api';
 import { Modal } from './Modal';
 import { PhotoTaggerModal } from './PhotoTaggerModal';
+import { ShopPhotosModal } from './ShopPhotosModal';
 import { Skeleton } from './Skeleton';
 import { StoreStatusCard } from './StoreStatusCard';
 
@@ -27,6 +28,7 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const [testing, setTesting] = useState(false);
   const [answer, setAnswer] = useState<string | null>(null);
   const [photos, setPhotos] = useState<ShopMedia[]>([]);
+  const [gallery, setGallery] = useState(false);
   const [tagging, setTagging] = useState<ShopMedia[] | null>(null); // [] = pick files to upload, [m] = edit m
 
   const draftOf = (t: KnowledgeTopic): Draft => ({ title: t.title, content: t.content });
@@ -150,19 +152,24 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
 
               <StoreStatusCard />
 
-              <div className="flex h-28 flex-col justify-between rounded-xl border border-[#E6D9BF] bg-[#FFFBF2] p-3">
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label="Open shop photos"
+                onClick={() => setGallery(true)}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget && setGallery(true)}
+                className="flex h-28 cursor-pointer flex-col justify-between rounded-xl border-2 border-[#E6D9BF] bg-[#FFFBF2] p-3 shadow-[3px_3px_0px_#1A1A1A] transition hover:bg-[#F7EEDB] active:translate-x-px active:translate-y-px active:shadow-none"
+              >
                 <div>
-                  <p className="flex items-center gap-1.5 text-sm font-semibold">
+                  <p className="flex items-center gap-1.5 text-sm font-bold">
                     <ImagePlus className="h-4 w-4 shrink-0" />
                     Shop photo {photos.length > 0 && <span className="font-normal text-[#6B5D4F]">({photos.length})</span>}
                   </p>
                   {photos.length > 0 ? (
                     <div className="mt-1 flex gap-1">
                       {photos.slice(0, 4).map((m) => (
-                        <button key={m.id} className="h-8 w-8 shrink-0 cursor-pointer overflow-hidden rounded border border-[#E6D9BF]" title={m.title || 'Add a name and tags'} onClick={() => setTagging([m])}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={m.url} alt={m.title ?? 'shop photo'} referrerPolicy="no-referrer" className={`h-full w-full object-cover ${m.in_stock ? '' : 'opacity-50 grayscale'}`} />
-                        </button>
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={m.id} src={m.url} alt="" referrerPolicy="no-referrer" className={`h-8 w-8 shrink-0 rounded border border-[#E6D9BF] object-cover ${m.in_stock ? '' : 'opacity-50 grayscale'}`} />
                       ))}
                       {photos.length > 4 && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-[#F1E6CC]/60 text-[10px] text-[#6B5D4F]">+{photos.length - 4}</span>}
                     </div>
@@ -170,13 +177,18 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
                     <p className="mt-0.5 line-clamp-2 text-xs text-[#6B5D4F]">The bot sends the photo a customer asks about.</p>
                   )}
                 </div>
-                <button className="matchbox-button-primary flex cursor-pointer items-center gap-1 self-start px-3 py-1 text-xs font-semibold" onClick={() => setTagging([])}>
-                  <Plus className="h-3 w-3" />
-                  Upload
-                </button>
-                {tagging && <PhotoTaggerModal start={tagging} vocabulary={vocabulary} onSaved={photoSaved} onClose={() => setTagging(null)} />}
+                <span className="self-start text-xs font-semibold text-[#CC3316]">View photos &amp; tags →</span>
               </div>
             </div>
+
+            <ShopPhotosModal
+              open={gallery}
+              photos={photos}
+              onClose={() => setGallery(false)}
+              onUpload={() => setTagging([])}
+              onEdit={(m) => setTagging([m])}
+            />
+            {tagging && <PhotoTaggerModal start={tagging} vocabulary={vocabulary} onSaved={photoSaved} onClose={() => setTagging(null)} />}
 
             {!hasSaved && !data.ai_enabled && <p className="-mt-2 text-xs font-semibold text-[#CC3316]">Add and save some shop info to switch AI auto-reply on.</p>}
 
