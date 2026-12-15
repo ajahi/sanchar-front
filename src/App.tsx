@@ -341,8 +341,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
         <div className={`${publicMode ? 'hidden' : 'hidden lg:block'} lg:col-span-3 xl:col-span-3 overflow-hidden h-full`}>
           <RightInspector
             activeThread={activeThread}
-            defaultLanguage={defaultLanguage}
-            onChangeLanguage={(lang) => setDefaultLanguage(lang)}
             onMediaSent={appendSentMedia}
           />
         </div>

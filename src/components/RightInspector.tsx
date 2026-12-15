@@ -1,19 +1,14 @@
 import React from 'react';
 import { ChatMessage, ConversationThread } from '../types';
 import { ShopMediaPanel } from './ShopMediaPanel';
-import { Globe } from 'lucide-react';
 
 interface RightInspectorProps {
   activeThread: ConversationThread | null;
-  defaultLanguage: 'nepali' | 'nepglish' | 'english';
-  onChangeLanguage: (lang: 'nepali' | 'nepglish' | 'english') => void;
   onMediaSent: (msg: ChatMessage) => void;
 }
 
 export const RightInspector: React.FC<RightInspectorProps> = ({
   activeThread,
-  defaultLanguage,
-  onChangeLanguage,
   onMediaSent,
 }) => {
   return (
@@ -77,47 +72,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
       )}
 
       <ShopMediaPanel activeThread={activeThread} onSent={onMediaSent} />
-
-      {/* Language & Localisation Settings */}
-      <div className="matchbox-border p-2.5 bg-white font-mono">
-        <p className="text-[9px] font-bold text-[#1A1A1A]/70 uppercase flex items-center gap-1 mb-1 font-serif">
-          <Globe className="w-3 h-3 text-[#1A2B4C]" />
-          PRIMARY NLP DIALECT
-        </p>
-        <div className="grid grid-cols-3 gap-1 text-[9px] font-bold uppercase text-center">
-          <button
-            onClick={() => onChangeLanguage('nepglish')}
-            className={`py-1 border border-black cursor-pointer transition-colors ${
-              defaultLanguage === 'nepglish'
-                ? 'bg-[#B8251B] text-white'
-                : 'bg-[#FAF3E0] hover:bg-white text-black'
-            }`}
-          >
-            Nepglish
-          </button>
-          <button
-            onClick={() => onChangeLanguage('nepali')}
-            className={`py-1 border border-black cursor-pointer transition-colors ${
-              defaultLanguage === 'nepali'
-                ? 'bg-[#B8251B] text-white'
-                : 'bg-[#FAF3E0] hover:bg-white text-black'
-            }`}
-          >
-            नेपाली
-          </button>
-          <button
-            onClick={() => onChangeLanguage('english')}
-            className={`py-1 border border-black cursor-pointer transition-colors ${
-              defaultLanguage === 'english'
-                ? 'bg-[#B8251B] text-white'
-                : 'bg-[#FAF3E0] hover:bg-white text-black'
-            }`}
-          >
-            English
-          </button>
-        </div>
-      </div>
-
 
       {/* Active Channels Stamp Box */}
       <div className="mt-auto p-3 border-4 border-black text-center indigo-text bg-white shadow-[4px_4px_0px_#1A2B4C]">
