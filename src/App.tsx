@@ -22,8 +22,6 @@ import { Footer } from './components/Footer';
 
 export default function App({ publicMode = false }: { publicMode?: boolean }) {
   // Application State
-  const [businessName, setBusinessName] = useState('Himalayan Silk & Handicrafts (काठमाडौँ)');
-  const [defaultLanguage, setDefaultLanguage] = useState<'nepali' | 'nepglish' | 'english'>('nepglish');
   const [threads, setThreads] = useState<ConversationThread[]>(publicMode ? initialThreads : []);
   const [activeThreadId, setActiveThreadId] = useState<string>(publicMode ? initialThreads[0].id : '');
   const [threadsLoaded, setThreadsLoaded] = useState(publicMode);
@@ -62,7 +60,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   useEffect(() => {
     Promise.all([getMyTenant(), getMe()])
       .then(([t, me]) => {
-        setBusinessName(t.name);
         setCanManage(me.roles.some((r) => r === 'owner' || r === 'admin'));
         setCurrentUser({ id: t.id, email: me.email, businessName: t.name, ownerName: me.name });
       })
@@ -368,10 +365,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
           setActiveTab('inbox');
         }}
         metaStatus={metaStatus}
-        businessName={businessName}
-        onUpdateBusinessName={(name) => setBusinessName(name)}
-        defaultLanguage={defaultLanguage}
-        onChangeLanguage={(lang) => setDefaultLanguage(lang)}
       />
 
       <KnowledgeModal
