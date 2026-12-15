@@ -57,6 +57,8 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
 
   // Who am I (the session cookie is httpOnly; the backend resolves it).
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  useEffect(() => sessionStorage.removeItem('ig-started'), []); // logged in: the login page must not read an old Instagram attempt as a failed one
+
   useEffect(() => {
     Promise.all([getMyTenant(), getMe()])
       .then(([t, me]) => {

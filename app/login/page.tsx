@@ -20,6 +20,17 @@ const CONTACTS = [
   { href: 'tel:+9779765944008', text: '9765944008', Icon: Phone },
 ];
 
+const IG_PRO_ONLY = 'Instagram login works only with a Business or Creator account, not a personal one. In Instagram, open Settings → Account type and tools → Switch to professional account, then try again, or use the email form below.';
+
+// What to tell the user for an Instagram callback failure (?ig_error=...).
+function igMessage(code: string, detail: string): string {
+  if (code === 'personal_account') return `This looks like a personal Instagram account. ${IG_PRO_ONLY}`;
+  if (code === 'access_denied') return 'You cancelled the Instagram login. Nothing was changed. Try again when you are ready, or use the email form below.';
+  if (code === 'invalid_request' || code === 'token_exchange_failed' || code === 'no_account_id')
+    return `Instagram did not let us in. ${IG_PRO_ONLY}`;
+  return `Instagram login failed: ${code} ${detail}`.trim();
+}
+
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +49,10 @@ export default function LoginPage() {
     const q = new URLSearchParams(window.location.search);
     if (q.get('mode') === 'signup') setMode('signup'); // shareable link: /login?mode=signup
     const igError = q.get('ig_error');
-    if (igError) setError(`Instagram login failed: ${igError} ${q.get('ig_error_description') ?? ''}`.trim());
+    const started = sessionStorage.getItem('ig-started'); // set when the Instagram button is pressed, cleared once the dashboard loads
+    if (igError) setError(igMessage(igError, q.get('ig_error_description') ?? ''));
+    else if (started && Date.now() - Number(started) < 15 * 60_000) setError(`You came back from Instagram without finishing. ${IG_PRO_ONLY}`); // Instagram's own screen sends a personal account back with no error
+    sessionStorage.removeItem('ig-started');
     // Back button from Instagram restores this page from bfcache with the loader still up.
     const reset = (e: PageTransitionEvent) => e.persisted && setIsLoading(false);
     window.addEventListener('pageshow', reset);
@@ -154,7 +168,10 @@ export default function LoginPage() {
               <a
                 id="btn-auth-instagram"
                 href={INSTAGRAM_LOGIN_URL}
-                onClick={() => setIsLoading(true)}
+                onClick={() => {
+                  sessionStorage.setItem('ig-started', String(Date.now()));
+                  setIsLoading(true);
+                }}
                 onPointerEnter={() => setIgHot(true)}
                 onPointerLeave={() => setIgHot(false)}
                 onFocus={() => setIgHot(true)}
@@ -164,6 +181,9 @@ export default function LoginPage() {
                 <Instagram className="h-5 w-5 shrink-0" />
                 <span>{signup ? 'Sign up with Instagram' : 'Log in with Instagram'}</span>
               </a>
+              <p className="mt-2 text-center text-[11px] leading-snug text-[#6B5D4F]">
+                Works with <b>Business or Creator</b> Instagram accounts only. Personal account? Switch it to professional in Instagram, or use the email form below.
+              </p>
               {signup && (
                 <p className="mt-2 text-center text-[11px] leading-snug text-[#8A7B69]">
                   By signing up, you agree to the <a href="/terms" target="_blank" rel="noopener" className="underline">terms of service</a> and{' '}
