@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { 
   ConversationThread, 
-  InventoryItem, 
   MetaConnectionStatus, 
   ChannelType, 
   ChatMessage,
   AuthUser,
 } from './types';
 import { askAi, getKnowledge, getMe, getMyTenant, listConversations, listMessages, logout, sendReply, sendShopMedia } from './api';
-import { initialInventory, initialMetaStatus, initialThreads } from './mockData';
+import { initialMetaStatus, initialThreads } from './mockData';
 import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
 import { InboxFeed } from './components/InboxFeed';
@@ -30,7 +29,6 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   const [threadsLoaded, setThreadsLoaded] = useState(publicMode);
   const [loadingMessagesId, setLoadingMessagesId] = useState<string | null>(null);
   const loadedMessages = useRef(new Set<string>());
-  const [inventory] = useState<InventoryItem[]>(initialInventory); // ponytail: still mock, only feeds the right-hand inspector
   const [metaStatus, setMetaStatus] = useState<MetaConnectionStatus>(initialMetaStatus);
   const confidenceThreshold = 0.75; // escalate to a human below this AI confidence
 
@@ -339,14 +337,12 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
           </div>
         </div>
 
-        {/* Right Column: Live Context & Store Catalog Inspector */}
+        {/* Right Column: lead, ad source and shop photos */}
         <div className={`${publicMode ? 'hidden' : 'hidden lg:block'} lg:col-span-3 xl:col-span-3 overflow-hidden h-full`}>
           <RightInspector
             activeThread={activeThread}
-            inventory={inventory}
             defaultLanguage={defaultLanguage}
             onChangeLanguage={(lang) => setDefaultLanguage(lang)}
-            onOpenCatalog={() => setIsInventoryOpen(true)}
             onMediaSent={appendSentMedia}
           />
         </div>

@@ -1,23 +1,19 @@
 import React from 'react';
-import { ChatMessage, ConversationThread, InventoryItem } from '../types';
+import { ChatMessage, ConversationThread } from '../types';
 import { ShopMediaPanel } from './ShopMediaPanel';
-import { MapPin, Tag, Box, BookOpen, Globe } from 'lucide-react';
+import { Globe } from 'lucide-react';
 
 interface RightInspectorProps {
   activeThread: ConversationThread | null;
-  inventory: InventoryItem[];
   defaultLanguage: 'nepali' | 'nepglish' | 'english';
   onChangeLanguage: (lang: 'nepali' | 'nepglish' | 'english') => void;
-  onOpenCatalog: () => void;
   onMediaSent: (msg: ChatMessage) => void;
 }
 
 export const RightInspector: React.FC<RightInspectorProps> = ({
   activeThread,
-  inventory,
   defaultLanguage,
   onChangeLanguage,
-  onOpenCatalog,
   onMediaSent,
 }) => {
   return (
@@ -81,105 +77,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
       )}
 
       <ShopMediaPanel activeThread={activeThread} onSent={onMediaSent} />
-
-      {/* Live Context Card */}
-      <div className="matchbox-border p-3 bg-white">
-        <div className="flex items-center justify-between border-b-2 border-black pb-1.5 mb-2">
-          <h3 className="serif-heading text-base tracking-tight text-[#1A2B4C]">
-            Live Context
-          </h3>
-          <span className="text-[9px] font-mono font-bold bg-[#E09A25] text-black px-1 border border-black">
-            RAG ACTIVE
-          </span>
-        </div>
-
-        <div className="space-y-3 font-mono">
-          <div>
-            <p className="text-[9px] font-bold text-[#1A1A1A]/60 uppercase">
-              DETECTED INTENT
-            </p>
-            <p className="text-xs font-bold uppercase text-[#B8251B] mt-0.5">
-              {activeThread ? activeThread.detectedIntent : 'Awaiting conversation...'}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-[9px] font-bold text-[#1A1A1A]/60 uppercase">
-              ENTITY EXTRACTION
-            </p>
-            {activeThread?.extractedEntities?.length ? (
-              <div className="flex flex-wrap gap-1 mt-1">
-                {activeThread.extractedEntities.map((ent, idx) => (
-                  <span
-                    key={idx}
-                    className="text-[10px] bg-yellow-200 text-black border border-black/40 px-1.5 py-0.5 font-mono inline-flex items-center gap-1"
-                  >
-                    <span className="font-bold opacity-75">{ent.type}:</span> {ent.value}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[11px] text-[#1A1A1A]/50 italic mt-0.5">
-                No entities extracted
-              </p>
-            )}
-          </div>
-
-          <div>
-            <p className="text-[9px] font-bold text-[#1A1A1A]/60 uppercase">
-              KNOWLEDGE BASE SOURCE
-            </p>
-            <span className="inline-block mt-0.5 text-[10px] font-bold bg-[#1A2B4C] text-white px-2 py-0.5 border border-black">
-              {activeThread ? activeThread.ragSourceDoc : 'DEFAULT_STORE_INDEX'}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Store Catalog Summary */}
-      <div className="matchbox-border p-3 aged-paper border-dashed">
-        <div className="flex items-center justify-between border-b-2 border-black pb-1.5 mb-2">
-          <h3 className="serif-heading text-base tracking-tight text-[#1A1A1A]">
-            Store Catalog
-          </h3>
-          <button
-            onClick={onOpenCatalog}
-            className="text-[9px] font-bold underline cursor-pointer text-[#B8251B] hover:text-black font-mono"
-          >
-            EDIT ALL ({inventory.length})
-          </button>
-        </div>
-
-        <div className="text-[11px] font-mono space-y-1.5">
-          {inventory.slice(0, 4).map((item) => (
-            <div
-              key={item.id}
-              className="flex justify-between items-center border-b border-black/20 pb-1"
-            >
-              <span className="truncate pr-1 font-medium">{item.name.split(' (')[0]}</span>
-              <span className="font-bold text-[#8F1810] whitespace-nowrap">
-                Rs. {(item.price ?? 0).toLocaleString()}
-              </span>
-            </div>
-          ))}
-
-          <div className="flex justify-between border-b border-black/20 pb-1 font-bold text-[#1A2B4C]">
-            <span>Delivery: Pokhara / Valley Bahira</span>
-            <span>Rs. 150</span>
-          </div>
-          <div className="flex justify-between border-b border-black/20 pb-1 font-bold text-[#1A2B4C]">
-            <span>Delivery: Kathmandu Valley</span>
-            <span>Rs. 100</span>
-          </div>
-
-          <div className="mt-2.5 p-2 border border-black bg-white/70">
-            <p className="font-bold uppercase text-[9px] text-[#B8251B]">RAG Policy Note:</p>
-            <p className="italic leading-tight text-[10px] text-[#1A1A1A]/90 mt-0.5">
-              Discount policy: Max 5% automatic on orders above Rs. 5k (Code: VINTAGE5). Special negotiation requires human operator.
-            </p>
-          </div>
-        </div>
-      </div>
 
       {/* Language & Localisation Settings */}
       <div className="matchbox-border p-2.5 bg-white font-mono">
