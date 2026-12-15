@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { ArrowRight, Instagram, Mail, Phone } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Instagram, Mail, Phone } from 'lucide-react';
 import { SancharLogo } from '../../src/components/SancharLogo';
 import { Loader } from '../../src/components/Loader';
 import { INSTAGRAM_LOGIN_URL, getMe, login, register, resendVerification } from '../../src/api';
@@ -24,7 +24,6 @@ const IG_PRO_ONLY = 'Instagram login works only with a Business or Creator accou
 
 // What to tell the user for an Instagram callback failure (?ig_error=...).
 function igMessage(code: string, detail: string): string {
-  if (code === 'personal_account') return `This looks like a personal Instagram account. ${IG_PRO_ONLY}`;
   if (code === 'access_denied') return 'You cancelled the Instagram login. Nothing was changed. Try again when you are ready, or use the email form below.';
   if (code === 'invalid_request' || code === 'token_exchange_failed' || code === 'no_account_id')
     return `Instagram did not let us in. ${IG_PRO_ONLY}`;
@@ -41,6 +40,7 @@ export default function LoginPage() {
   const [needsConfirm, setNeedsConfirm] = useState(false); // login rejected: email not confirmed yet
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [igNotice, setIgNotice] = useState<string | null>(null); // why the Instagram login failed: a banner above the button, not the form's small error line
   const [igHot, setIgHot] = useState(false); // Instagram button hovered: its bubble swells
   const signup = mode === 'signup';
 
@@ -50,9 +50,10 @@ export default function LoginPage() {
     if (q.get('mode') === 'signup') setMode('signup'); // shareable link: /login?mode=signup
     const igError = q.get('ig_error');
     const started = sessionStorage.getItem('ig-started'); // set when the Instagram button is pressed, cleared once the dashboard loads
-    if (igError) setError(igMessage(igError, q.get('ig_error_description') ?? ''));
-    else if (started && Date.now() - Number(started) < 15 * 60_000) setError(`You came back from Instagram without finishing. ${IG_PRO_ONLY}`); // Instagram's own screen sends a personal account back with no error
+    if (igError) setIgNotice(igMessage(igError, q.get('ig_error_description') ?? ''));
+    else if (started && Date.now() - Number(started) < 15 * 60_000) setIgNotice(`You came back from Instagram without finishing. ${IG_PRO_ONLY}`); // Instagram's own screen sends a personal account back with no error
     sessionStorage.removeItem('ig-started');
+    if (igError) window.history.replaceState(null, '', window.location.pathname); // a refresh must not show the old error again
     // Back button from Instagram restores this page from bfcache with the loader still up.
     const reset = (e: PageTransitionEvent) => e.persisted && setIsLoading(false);
     window.addEventListener('pageshow', reset);
@@ -164,6 +165,16 @@ export default function LoginPage() {
                   <b className="text-[#2A211B]">Have an Instagram business page?</b> Sign up in one click, with no form and no email
                   confirmation. No Instagram? Use the email form below.
                 </p>
+              )}
+              {igNotice && (
+                <div role="alert" className="mb-3 flex gap-2 rounded-xl border-2 border-[#CC3316] bg-[#FDECE8] p-3 text-sm leading-snug text-[#7A1F0F]">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#CC3316]" />
+                  <div className="flex-1">
+                    <p className="font-semibold">Instagram login did not work</p>
+                    <p className="mt-0.5 text-xs">{igNotice}</p>
+                  </div>
+                  <button type="button" aria-label="Dismiss" className="shrink-0 cursor-pointer self-start text-lg leading-none" onClick={() => setIgNotice(null)}>×</button>
+                </div>
               )}
               <a
                 id="btn-auth-instagram"
