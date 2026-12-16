@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://sanchar.utsavupahar.com'),
   title,
   description,
-  openGraph: { title, description, type: 'website', siteName: 'Sanchar', images: [ogImage] },
+  openGraph: { title, description, type: 'website', siteName: 'Sanchar', url: '/', images: [ogImage] },
+  facebook: { appId: '1286637163509809' }, // public Meta App ID (fb:app_id), not the secret
   twitter: { card: 'summary', images: [ogImage.url] }, // square logo: the large card would crop it
 };
 
