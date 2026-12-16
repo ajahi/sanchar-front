@@ -26,9 +26,10 @@ const UAE_CHAT: { me: boolean; text: string }[] = [
 ];
 
 const STEPS = [
-  ['१', 'Connect your accounts', 'Log in with Instagram, then add your Facebook Page and WhatsApp number. Every conversation lands in one Sanchar inbox.'],
-  ['२', 'Teach it your business', 'Add your menu, products, prices, delivery areas and FAQs. Pick a conversation flow made for your kind of business.'],
-  ['३', 'Let it sell. Step in anytime.', "Sanchar answers, takes orders and books visits. If it isn't sure of an answer, it passes the chat to your team instead of guessing."],
+  ['१', 'Sign up', "Register with your business email, or your everyday Gmail, we don't judge. Fill in a few details about your shop. Two minutes, tops."],
+  ['२', 'Link your socials', 'Connect Instagram, Facebook and WhatsApp. One click each. No tech degree, no IT guy, no drama.'],
+  ['३', 'Show off your shop', "Add your shop info, menu or price list, and a few photos. Sanchar studies them like it's the night before exams."],
+  ['४', 'Hit \u201cAI reply on\u201d', 'Flip the switch, put the kettle on and go have your chiya. Sanchar takes the DMs from here.'],
 ];
 
 const FEATURES = [
@@ -234,8 +235,8 @@ export default function LandingPage() {
 
       {/* HOW IT WORKS */}
       <section id="how" className="mx-auto flex max-w-6xl flex-col gap-10 px-6 pb-10 pt-24">
-        <div className="flex flex-col gap-2.5"><span className={eyebrow}>How it works</span><h2 className={h2}>Live in an afternoon, not a month.</h2></div>
-        <div className="grid gap-7 md:grid-cols-3">
+        <div className="flex flex-col gap-2.5"><span className={eyebrow}>How to make it work</span><h2 className={h2}>Four steps. Zero headaches.</h2></div>
+        <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(([n, t, d]) => (
             <div key={t} className={`${card} flex flex-col gap-3 p-7`}>
               <span className="text-[56px] font-bold leading-none text-[#CC3316]" style={{ fontFamily: 'Mukta, sans-serif' }}>{n}</span>
