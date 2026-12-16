@@ -60,7 +60,8 @@ async function sanchar(g: CanvasRenderingContext2D, s: number) {
   URL.revokeObjectURL(img.src);
 }
 
-export default function BubbleScene({ hot }: { hot: boolean }) {
+// shift: where the bubbles sit on wide screens, as a fraction of the half-width (-0.32 = left of the /login card).
+export default function BubbleScene({ hot, shift = -0.32 }: { hot: boolean; shift?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hotRef = useRef(hot);
   hotRef.current = hot;
@@ -139,7 +140,7 @@ export default function BubbleScene({ hot }: { hot: boolean }) {
       group.scale.setScalar(Math.min(1, camera.aspect / 1.2));
       // desktop: canvas spans the page, so push the bubbles left of the sign-in card
       const halfW = Math.tan(THREE.MathUtils.degToRad(17.5)) * 10 * camera.aspect;
-      group.position.x = w >= 1024 ? -halfW * 0.32 : 0;
+      group.position.x = w >= 1024 ? halfW * shift : 0;
     };
     const ro = new ResizeObserver(resize); ro.observe(canvas);
     addEventListener('pointermove', onMove);

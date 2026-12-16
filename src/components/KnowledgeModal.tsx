@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Database, ImagePlus, Plus, Power, Send, Trash2 } from 'lucide-react';
-import { addKnowledgeTopic, deleteKnowledgeTopic, getKnowledge, listShopMedia, saveKnowledgeTopic, setKnowledgeAi, testBot, type Knowledge, type KnowledgeTopic, type ShopMedia } from '../api';
+import { addKnowledgeTopic, deleteKnowledgeTopic, getKnowledge, getUsage, listShopMedia, saveKnowledgeTopic, setKnowledgeAi, testBot, type Knowledge, type KnowledgeTopic, type ShopMedia, type Usage } from '../api';
 import { Modal } from './Modal';
 import { PhotoTaggerModal } from './PhotoTaggerModal';
 import { ShopPhotosModal } from './ShopPhotosModal';
@@ -28,6 +28,7 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const [testing, setTesting] = useState(false);
   const [answer, setAnswer] = useState<string | null>(null);
   const [photos, setPhotos] = useState<ShopMedia[]>([]);
+  const [usage, setUsage] = useState<Usage | null>(null);
   const [gallery, setGallery] = useState(false);
   const [tagging, setTagging] = useState<ShopMedia[] | null>(null); // [] = pick files to upload, [m] = edit m
 
@@ -47,6 +48,7 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
     setAnswer(null);
     load();
     listShopMedia().then(setPhotos).catch(() => {}); // a failed photo list must not block the topics
+    getUsage().then(setUsage).catch(() => {});
   }, [isOpen]);
 
   const topics = data?.topics ?? [];
@@ -189,6 +191,26 @@ export function KnowledgeModal({ isOpen, onClose }: { isOpen: boolean; onClose: 
               onEdit={(m) => setTagging([m])}
             />
             {tagging && <PhotoTaggerModal start={tagging} vocabulary={vocabulary} onSaved={photoSaved} onClose={() => setTagging(null)} />}
+
+            {usage?.daily_limit != null && (
+              <div className={`rounded-xl border p-3 text-xs ${usage.used_today >= usage.daily_limit ? 'border-[#CC3316] bg-[#FDECE8]' : 'border-[#E6D9BF] bg-[#FFFBF2]'}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-semibold">AI replies today: {usage.used_today} / {usage.daily_limit}</span>
+                  <span className="text-[#6B5D4F]">resets at midnight</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#E6D9BF]">
+                  <div className={`h-full ${usage.used_today >= usage.daily_limit ? 'bg-[#CC3316]' : 'bg-[#11643D]'}`} style={{ width: `${Math.min(100, (usage.used_today / Math.max(1, usage.daily_limit)) * 100)}%` }} />
+                </div>
+                {usage.used_today >= usage.daily_limit ? (
+                  <p className="mt-1.5 text-[#7A1F0F]">The bot is paused until midnight, so please reply to customers yourself.</p>
+                ) : null}
+                <p className="mt-1.5 text-[#6B5D4F]">
+                  Need more? Send your request and a payment screenshot to
+                  {usage.contact_phone ? <b> {usage.contact_phone}</b> : ' us'}
+                  {usage.contact_email ? <> or <b>{usage.contact_email}</b></> : null}. We add credit once the payment is checked.
+                </p>
+              </div>
+            )}
 
             {!hasSaved && !data.ai_enabled && <p className="-mt-2 text-xs font-semibold text-[#CC3316]">Add and save some shop info to switch AI auto-reply on.</p>}
 

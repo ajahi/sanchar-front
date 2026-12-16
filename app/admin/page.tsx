@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  adminListFunnels, adminListTenants, adminSetTenantAi, adminSetTenantFunnel, getMe, logout, type AdminTenant, type Funnel,
+  adminListFunnels, adminListTenants, adminSetTenantAi, adminSetTenantFunnel, adminSetTenantLimit, getMe, logout, type AdminTenant, type Funnel,
 } from '../../src/api';
 import { Loader } from '../../src/components/Loader';
 import { Funnels } from './Funnels';
@@ -127,6 +127,20 @@ export default function AdminPage() {
     }
     setBusy(null);
   };
+  const setLimit = async (t: AdminTenant, text: string) => {
+    const limit = text.trim() === '' ? null : Math.max(0, Math.floor(Number(text)));
+    if (limit !== null && Number.isNaN(limit)) return;
+    if (limit === t.daily_ai_limit) return;
+    setBusy(t.id);
+    setError(null);
+    try {
+      await adminSetTenantLimit(t.id, limit);
+      setTenants((all) => all!.map((x) => (x.id === t.id ? { ...x, daily_ai_limit: limit } : x)));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setBusy(null);
+  };
   const liveKeys = funnels.filter((f) => f.active).map((f) => f.key);
 
   const rows = useMemo(
@@ -196,7 +210,7 @@ export default function AdminPage() {
         <table className="w-full text-left">
           <thead className="uppercase tracking-widest text-[10px] border-b-2 border-black">
             <tr>
-              {['Tenant', 'Channels', 'Customers', 'Convos', 'Messages', 'AI replies', 'Need human', 'Last message', 'Shop info', 'Funnel', 'AI auto-reply'].map((h) => (
+              {['Tenant', 'Channels', 'Customers', 'Convos', 'Messages', 'AI replies', 'Need human', 'Last message', 'Shop info', 'Funnel', 'AI today / limit', 'AI auto-reply'].map((h) => (
                 <th key={h} className="p-2 whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -228,6 +242,22 @@ export default function AdminPage() {
                     {liveKeys.map((k) => <option key={k} value={k}>{k}</option>)}
                   </select>
                 </td>
+                <td className="p-2 whitespace-nowrap">
+                  <span className={`tabular-nums ${t.daily_ai_limit !== null && t.ai_today >= t.daily_ai_limit ? 'font-bold text-[#B8251B]' : ''}`}>{t.ai_today}</span>
+                  {' / '}
+                  <input
+                    key={`${t.id}-${t.daily_ai_limit}`}
+                    type="number"
+                    min={0}
+                    defaultValue={t.daily_ai_limit ?? ''}
+                    placeholder="∞"
+                    disabled={busy === t.id}
+                    onBlur={(e) => setLimit(t, e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                    className="w-16 border border-black bg-white p-1"
+                    title="AI replies per Nepal day. Empty = no limit. Raise it after you have checked the payment."
+                  />
+                </td>
                 <td className="p-2">
                   <button
                     onClick={() => toggle(t)}
@@ -241,7 +271,7 @@ export default function AdminPage() {
               </tr>
             ))}
             {!rows.length && (
-              <tr><td colSpan={11} className="p-4 text-center text-stone-600">No tenants found.</td></tr>
+              <tr><td colSpan={12} className="p-4 text-center text-stone-600">No tenants found.</td></tr>
             )}
           </tbody>
         </table>

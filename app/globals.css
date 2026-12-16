@@ -355,3 +355,8 @@ body.theme-soft {
   [data-print-scroll] { height: auto !important; overflow: visible !important; flex: none !important; }
   [data-print-scroll] > * { break-inside: avoid; } /* a message is never split across two pages */
 }
+
+/* ---- Landing + login type (.lp): Archivo for text, Archivo Black for display ----
+   `body .lp *` outranks `.theme-clean *`, which forces the app font on every element. */
+body .lp, body .lp * { font-family: Archivo, Mukta, system-ui, sans-serif; }
+body .lp .lp-display, body .lp .lp-display * { font-family: 'Archivo Black', Mukta, sans-serif; font-weight: 400; letter-spacing: -0.01em; }

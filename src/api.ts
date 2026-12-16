@@ -500,6 +500,8 @@ export interface AdminTenant {
   created_at: string;
   funnel_key: string | null; // null = the funnel named by business_type, else the built-in order steps
   business_type: string | null;
+  daily_ai_limit: number | null; // AI replies per Nepal day; null = no limit
+  ai_today: number;
 }
 
 // ---- Conversation funnels: how a tenant's bot leads a chat to an order (backend services/funnels.py) ----
@@ -532,6 +534,13 @@ export const adminFunnelFromMd = (markdown: string) =>
 
 export const adminActivateFunnel = (key: string, version: number) =>
   sendJson('POST', `/api/v1/admin/funnels/${key}/activate/${version}`, {}).then((r) => asJson<Funnel>(r, 'Could not activate'));
+
+export const adminSetTenantLimit = (id: string, daily_ai_limit: number | null) =>
+  sendJson('PATCH', `/api/v1/admin/tenants/${id}/limit`, { daily_ai_limit }).then((r) => asJson<unknown>(r, 'Could not set the limit'));
+
+// Today's AI replies against the tenant's daily limit (daily_limit null = none), and who to ask for more credit.
+export interface Usage { daily_limit: number | null; used_today: number; resets_at: string; contact_phone: string; contact_email: string }
+export const getUsage = () => fetch('/api/v1/tenants/me/usage').then((r) => asJson<Usage>(r, 'Could not load usage'));
 
 export const adminSetTenantFunnel = (id: string, funnel_key: string | null) =>
   sendJson('PATCH', `/api/v1/admin/tenants/${id}/funnel`, { funnel_key }).then((r) => asJson<unknown>(r, 'Could not set the funnel'));
