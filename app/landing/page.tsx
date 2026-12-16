@@ -180,7 +180,7 @@ export default function LandingPage() {
         </header>
 
         <div id="top" className="pointer-events-none relative z-10 flex flex-col gap-10 px-5 pb-12 pt-[30vh] sm:px-10 *:pointer-events-auto lg:absolute lg:inset-0 lg:flex-row lg:items-center lg:justify-between lg:pb-0 lg:pt-24">
-          <div className="mx-auto flex max-w-xl flex-col items-start gap-6 lg:self-end lg:pb-14">
+          <div className="mx-auto flex max-w-xl flex-col items-start gap-6">
             <span className="rounded-full bg-[#FFB627] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em]">AI sales and support for Instagram, Messenger and WhatsApp</span>
             {np ? (
               <h1 className="lp-display text-[clamp(38px,5vw,62px)] leading-[1.08]">Every DM answered. <span className="text-[#CC3316]">In Nepali, Nepglish or English.</span></h1>
