@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 const title = 'Sanchar AI — Omnichannel RAG Dispatch';
-const description =
-  'Sanchar safety matchbox-styled omnichannel customer support and sales automation platform with Context-Aware RAG in Nepali, Nepglish, and English for social commerce merchants.';
+const description = 'A sales and info bot, directly in your social media, for your business.';
 
 // Without an og:image, Facebook/WhatsApp pick any picture on the page (it showed a client logo).
 const ogImage = { url: '/og-image.png', width: 1024, height: 1024, alt: 'Sanchar mailbox logo' }; // copy of Images/sanchar-mailbox-logo-cream-1024.png

@@ -22,7 +22,7 @@ export function middleware(req: NextRequest) {
   if (pathname === '/register') return NextResponse.redirect(new URL('/login?mode=signup', req.url));
   if (pathname === '/verify') return NextResponse.next(); // emailed link; works with or without a session
   if (pathname === '/new-theme') return NextResponse.next(); // public
-  if (pathname === '/landing') return NextResponse.next(); // public marketing page
+  if (pathname === '/landing') return NextResponse.redirect(new URL('/', req.url), 308); // the landing page lives at / only (the rewrite below doesn't pass through here)
   if (!hasSession && pathname === '/' && !search) return NextResponse.rewrite(new URL('/landing', req.url)); // logged-out visitors see the landing page at /
   if (pathname === '/privacy' || pathname === '/terms') return NextResponse.next(); // public legal pages: app review needs them without a login
   if (!hasSession && !isLogin) return NextResponse.redirect(new URL('/login' + search, req.url)); // keep ?ig_error= from the OAuth callback
