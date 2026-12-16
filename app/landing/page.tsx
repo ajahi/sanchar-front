@@ -62,6 +62,13 @@ const FAQ = [
   ['How long does setup take?', 'Connect your accounts and add your business details, and we help you set up the conversation flow.'],
 ];
 
+// Real clients. quote: add only their own words, with their OK; a card without one shows no quote.
+const CLIENTS: { name: string; handle: string; logo: string; quote?: string }[] = [
+  { name: 'The Cube Cafe', handle: '_thecube', logo: '/landing/clients/thecube.jpg' },
+  { name: 'AsalSathi', handle: 'asalsathi_productions', logo: '/landing/clients/asalsathi.jpg' },
+  { name: 'Boltek Enterprise', handle: 'boltek.enterprise', logo: '/landing/clients/boltek.jpg' },
+];
+
 const card = 'rounded-3xl border border-[#E6D9BF] bg-[#FFFBF2]/85 shadow-2xl shadow-amber-900/15 backdrop-blur';
 const btnGhost = 'inline-flex items-center justify-center rounded-xl border border-[#E6D9BF] bg-[#FFFBF2] px-6 py-3.5 font-semibold text-[#2A211B] transition hover:border-[#CC3316]';
 const eyebrow = 'text-sm font-extrabold uppercase tracking-[0.12em] text-[#CC3316]';
@@ -201,6 +208,26 @@ export default function LandingPage() {
             </ul>
           </div>
           <div className="flex justify-center lg:w-[420px] lg:shrink-0">{np ? <ChatCarousel /> : <UaeChat />}</div>
+        </div>
+      </section>
+
+      {/* CLIENTS */}
+      <section aria-labelledby="clients-title" className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-16">
+        <div className="flex flex-col gap-2.5"><span className={eyebrow}>Our clients</span><h2 id="clients-title" className={h2}>Businesses already answering with Sanchar</h2></div>
+        <div className="grid gap-6 md:grid-cols-3">
+          {CLIENTS.map((c) => (
+            <figure key={c.handle} className={`${card} flex flex-col gap-4 p-6`}>
+              {c.quote && <blockquote className="text-lg leading-relaxed">&ldquo;{c.quote}&rdquo;</blockquote>}
+              <figcaption className="flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={c.logo} alt={`${c.name} logo`} width={64} height={64} className="h-16 w-16 shrink-0 rounded-full border border-[#E6D9BF] object-cover" />
+                <span className="flex flex-col">
+                  <b className="text-lg font-extrabold">{c.name}</b>
+                  <a href={`https://www.instagram.com/${c.handle}/`} target="_blank" rel="noopener" className="text-[#CC3316] hover:underline">@{c.handle}</a>
+                </span>
+              </figcaption>
+            </figure>
+          ))}
         </div>
       </section>
 

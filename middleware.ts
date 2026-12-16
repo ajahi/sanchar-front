@@ -32,5 +32,5 @@ export function middleware(req: NextRequest) {
 
 export const config = {
   // .svg/.png: public/ logos and landing images must load on the logged-out login page (the 3D bubble draws sanchar-mailbox.svg)
-  matcher: ['/((?!api|_next|favicon.ico|.*\\.(?:svg|png)$).*)', '/api/v1/:path*'],
+  matcher: ['/((?!api|_next|favicon.ico|.*\\.(?:svg|png|jpg)$).*)', '/api/v1/:path*'],
 };
