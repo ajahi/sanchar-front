@@ -179,8 +179,8 @@ export default function LandingPage() {
           </div>
         </header>
 
-        <div id="top" className="pointer-events-none relative z-10 flex flex-col gap-10 px-5 pb-12 pt-10 sm:px-10 *:pointer-events-auto lg:absolute lg:inset-0 lg:flex-row lg:items-center lg:justify-between lg:pb-0 lg:pt-24">
-          <div className="mx-auto flex max-w-xl flex-col items-start gap-6">
+        <div id="top" className="pointer-events-none relative z-10 flex flex-col gap-10 px-5 pb-12 pt-10 sm:px-10 *:pointer-events-auto lg:absolute lg:inset-0 lg:flex-row lg:items-center lg:justify-evenly lg:pb-0 lg:pt-24">
+          <div className="mx-auto flex max-w-xl flex-col items-start gap-6 lg:mx-0">
             <span className="rounded-full bg-[#FFB627] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em]">AI sales and support for Instagram, Messenger and WhatsApp</span>
             {np ? (
               <h1 className="lp-display text-[clamp(38px,5vw,62px)] leading-[1.08]">Every DM answered. <span className="text-[#CC3316]">In Nepali, Nepglish or English.</span></h1>
@@ -246,33 +246,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* FEATURES */}
-      <section id="features" className="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-20">
-        <div className="flex max-w-3xl flex-col gap-2.5"><span className={eyebrow}>Features</span><h2 className={h2}>More than a chatbot. A salesperson that never sleeps.</h2></div>
-        <div className="grid gap-px overflow-hidden rounded-2xl border border-[#E6D9BF] bg-[#E6D9BF] sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(([Icon, t, d]) => (
-            <div key={t} className="flex flex-col gap-2.5 bg-[#FFFBF2] p-7">
-              <Icon className="h-8 w-8 text-[#CC3316]" strokeWidth={2} aria-hidden />
-              <h3 className="text-xl font-extrabold">{t}</h3>
-              <p className="leading-relaxed">{d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* WHO IT'S FOR */}
-      <section className="mx-auto flex max-w-6xl flex-col gap-7 px-6 pb-20">
-        <h2 className="lp-display text-[clamp(28px,3vw,38px)] leading-[1.1]">Made for businesses that sell in the DMs</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {WHO.map(([t, d, text, bg]) => (
-            <div key={t} className={`flex flex-col gap-2 rounded-2xl border border-[#E6D9BF] p-6 ${text}`} style={{ background: bg }}>
-              <h3 className="text-xl font-extrabold">{t}</h3>
-              <p className="leading-relaxed">{d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* PRICING */}
       <section id="pricing" className="bg-[#F1E6CC]">
         <div className="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-24">
@@ -297,6 +270,33 @@ export default function LandingPage() {
             ))}
           </div>
           <p className="text-sm">Meta&apos;s own WhatsApp messaging fees, where they apply, are billed at cost.</p>
+        </div>
+      </section>
+
+      {/* FEATURES */}
+      <section id="features" className="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-20">
+        <div className="flex max-w-3xl flex-col gap-2.5"><span className={eyebrow}>Features</span><h2 className={h2}>More than a chatbot. A salesperson that never sleeps.</h2></div>
+        <div className="grid gap-px overflow-hidden rounded-2xl border border-[#E6D9BF] bg-[#E6D9BF] sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map(([Icon, t, d]) => (
+            <div key={t} className="flex flex-col gap-2.5 bg-[#FFFBF2] p-7">
+              <Icon className="h-8 w-8 text-[#CC3316]" strokeWidth={2} aria-hidden />
+              <h3 className="text-xl font-extrabold">{t}</h3>
+              <p className="leading-relaxed">{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* WHO IT'S FOR */}
+      <section className="mx-auto flex max-w-6xl flex-col gap-7 px-6 pb-20">
+        <h2 className="lp-display text-[clamp(28px,3vw,38px)] leading-[1.1]">Made for businesses that sell in the DMs</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {WHO.map(([t, d, text, bg]) => (
+            <div key={t} className={`flex flex-col gap-2 rounded-2xl border border-[#E6D9BF] p-6 ${text}`} style={{ background: bg }}>
+              <h3 className="text-xl font-extrabold">{t}</h3>
+              <p className="leading-relaxed">{d}</p>
+            </div>
+          ))}
         </div>
       </section>
 
