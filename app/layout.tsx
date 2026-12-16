@@ -5,11 +5,15 @@ const title = 'Sanchar AI — Omnichannel RAG Dispatch';
 const description =
   'Sanchar safety matchbox-styled omnichannel customer support and sales automation platform with Context-Aware RAG in Nepali, Nepglish, and English for social commerce merchants.';
 
+// Without an og:image, Facebook/WhatsApp pick any picture on the page (it showed a client logo).
+const ogImage = { url: '/og-image.png', width: 1024, height: 1024, alt: 'Sanchar mailbox logo' }; // copy of Images/sanchar-mailbox-logo-cream-1024.png
+
 export const metadata: Metadata = {
+  metadataBase: new URL('https://sanchar.utsavupahar.com'),
   title,
   description,
-  openGraph: { title, description, type: 'website' },
-  twitter: { card: 'summary_large_image' },
+  openGraph: { title, description, type: 'website', siteName: 'Sanchar', images: [ogImage] },
+  twitter: { card: 'summary', images: [ogImage.url] }, // square logo: the large card would crop it
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
