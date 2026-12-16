@@ -1,15 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
 import {
-  ArrowRight, Check, Clock, Image as ImageIcon, Languages, Mail, Pause, Phone, PhoneCall, Play,
+  ArrowRight, Check, Instagram, Clock, Image as ImageIcon, Languages, Mail, Pause, Phone, PhoneCall, Play,
   CalendarDays, UserRound, Workflow, Zap,
 } from 'lucide-react';
 import { SancharLogo } from '../../src/components/SancharLogo';
-
-// Same glass bubbles as /login; three.js stays in its own chunk.
-const BubbleScene = dynamic(() => import('../../src/components/BubbleScene'), { ssr: false });
 
 type Region = 'np' | 'ae';
 const PHONE = '9765944008';
@@ -160,12 +156,9 @@ export default function LandingPage() {
 
   return (
     <div className="lp min-h-screen overflow-x-clip text-[#2A211B]">
-      {/* HERO: same layout as /login, with the chat carousel where the sign-in card sits */}
-      <section className="relative min-h-[760px] lg:h-screen lg:max-h-[960px]">
-        <div className="absolute inset-x-0 top-0 h-[58vh] lg:inset-0 lg:h-auto">
-          <BubbleScene hot={false} shift={-0.15} />
-          <div aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#FAF3E0] lg:hidden" />
-        </div>
+      {/* HERO: text left, chat carousel right; plain CSS glows (the three.js bubbles made this page slow) */}
+      <section className="relative lg:h-screen lg:max-h-[960px] lg:min-h-[760px]">
+        <div aria-hidden className="absolute inset-0" style={{ background: 'radial-gradient(900px 600px at 15% 25%, rgba(255,182,39,.28), transparent 70%), radial-gradient(800px 600px at 85% 10%, rgba(216,27,96,.16), transparent 70%)' }} />
 
         <header className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-5 pt-5 sm:px-10 sm:pt-8">
           <a href="#top" className="flex items-center gap-3">
@@ -186,7 +179,7 @@ export default function LandingPage() {
           </div>
         </header>
 
-        <div id="top" className="pointer-events-none relative z-10 flex flex-col gap-10 px-5 pb-12 pt-[30vh] sm:px-10 *:pointer-events-auto lg:absolute lg:inset-0 lg:flex-row lg:items-center lg:justify-between lg:pb-0 lg:pt-24">
+        <div id="top" className="pointer-events-none relative z-10 flex flex-col gap-10 px-5 pb-12 pt-10 sm:px-10 *:pointer-events-auto lg:absolute lg:inset-0 lg:flex-row lg:items-center lg:justify-between lg:pb-0 lg:pt-24">
           <div className="mx-auto flex max-w-xl flex-col items-start gap-6">
             <span className="rounded-full bg-[#FFB627] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em]">AI sales and support for Instagram, Messenger and WhatsApp</span>
             {np ? (
@@ -216,15 +209,15 @@ export default function LandingPage() {
         <div className="flex flex-col gap-2.5"><span className={eyebrow}>Our clients</span><h2 id="clients-title" className={h2}>Businesses already answering with Sanchar</h2></div>
         <div className="grid gap-6 md:grid-cols-3">
           {CLIENTS.map((c) => (
-            <figure key={c.handle} className={`${card} flex flex-col gap-4 p-6`}>
+            <figure key={c.handle} className={`${card} flex flex-col items-center gap-5 p-8 text-center`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={c.logo} alt={`${c.name} logo`} width={128} height={128} className="h-32 w-32 rounded-full object-cover shadow-lg ring-4 ring-white" />
               {c.quote && <blockquote className="text-lg leading-relaxed">&ldquo;{c.quote}&rdquo;</blockquote>}
-              <figcaption className="flex items-center gap-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.logo} alt={`${c.name} logo`} width={64} height={64} className="h-16 w-16 shrink-0 rounded-full border border-[#E6D9BF] object-cover" />
-                <span className="flex flex-col">
-                  <b className="text-lg font-extrabold">{c.name}</b>
-                  <a href={`https://www.instagram.com/${c.handle}/`} target="_blank" rel="noopener" className="text-[#CC3316] hover:underline">@{c.handle}</a>
-                </span>
+              <figcaption className="flex flex-col items-center gap-1.5">
+                <b className="text-2xl font-extrabold">{c.name}</b>
+                <a href={`https://www.instagram.com/${c.handle}/`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-lg font-semibold text-[#CC3316] hover:underline">
+                  <Instagram className="h-5 w-5" aria-hidden />@{c.handle}
+                </a>
               </figcaption>
             </figure>
           ))}
