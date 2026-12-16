@@ -131,7 +131,6 @@ interface MessageDto {
   ai_generated: boolean;
   created_at: string;
   sender_name: string | null;
-  human_agent?: boolean;
 }
 
 const fmtTime = (iso: string) =>
@@ -157,7 +156,6 @@ const toChatMessage = (m: MessageDto): ChatMessage => ({
   timestamp: fmtTime(m.created_at),
   createdAt: m.created_at,
   senderName: m.sender_name ?? undefined,
-  humanAgent: m.human_agent,
 });
 
 // Meta only lets a business reply within 24h of the customer's last message (Instagram, WhatsApp, Messenger).
@@ -172,15 +170,6 @@ export function customerMessageAgeMs(messages: ChatMessage[], now = Date.now()):
 export function replyWindowClosed(messages: ChatMessage[], now = Date.now()): boolean {
   const age = customerMessageAgeMs(messages, now);
   return age !== null && age > REPLY_WINDOW_MS;
-}
-
-// Instagram and Messenger let a person (never the bot) answer for 7 days: Meta's Human Agent feature.
-export const HUMAN_AGENT_WINDOW_MS = 7 * REPLY_WINDOW_MS;
-
-export function replyState(messages: ChatMessage[], channel: string, now = Date.now()): 'open' | 'human' | 'closed' {
-  if (!replyWindowClosed(messages, now)) return 'open';
-  const tagged = channel === 'instagram' || channel === 'facebook';
-  return tagged && customerMessageAgeMs(messages, now)! <= HUMAN_AGENT_WINDOW_MS ? 'human' : 'closed';
 }
 
 const toThread = (c: ConversationDto): ConversationThread => ({

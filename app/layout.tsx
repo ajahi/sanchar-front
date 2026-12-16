@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
-const title = 'Sanchar AI — Omnichannel RAG Dispatch';
+const title = 'Sanchar-Automation: Automate your business communication on social media.';
 const description = 'A sales and info bot, directly in your social media, for your business.';
 
 // Without an og:image, Facebook/WhatsApp pick any picture on the page (it showed a client logo).

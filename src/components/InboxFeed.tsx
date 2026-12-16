@@ -1,4 +1,4 @@
-import { askAi, customerMessageAgeMs, dayLabel, HUMAN_AGENT_WINDOW_MS, MEDIA_DRAG_TYPE, replyState, type ShopMedia } from '../api';
+import { askAi, customerMessageAgeMs, dayLabel, MEDIA_DRAG_TYPE, replyWindowClosed, type ShopMedia } from '../api';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ConversationThread, ChatMessage, ChannelType } from '../types';
@@ -82,9 +82,7 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
     const t = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(t);
   }, []);
-  const windowState = thread ? replyState(thread.messages, thread.channel, now) : 'open';
-  const windowClosed = windowState === 'closed';
-  const humanWindow = windowState === 'human'; // 24h to 7 days: a person may send text, nothing else
+  const windowClosed = thread ? replyWindowClosed(thread.messages, now) : false;
   const [toastOpen, setToastOpen] = useState(false);
   useEffect(() => {
     // Toast on opening a thread whose reply window has closed; fades after 8s (the composer stays disabled).
@@ -145,18 +143,15 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
   const ageHours = Math.floor((customerMessageAgeMs(thread.messages, now) ?? 0) / 3_600_000);
   const ageLabel = ageHours >= 48 ? `${Math.floor(ageHours / 24)} days` : `${ageHours} hours`;
 
-  const hoursLeft = Math.max(1, Math.ceil((HUMAN_AGENT_WINDOW_MS - (customerMessageAgeMs(thread.messages, now) ?? 0)) / 3_600_000));
-  const leftLabel = hoursLeft >= 24 ? `${Math.floor(hoursLeft / 24)}d ${hoursLeft % 24}h` : `${hoursLeft}h`;
 
   const handleSend = async () => {
     const text = inputText.trim();
-    const photos = humanWindow ? [] : attached;
-    if (windowClosed || (!text && photos.length === 0)) return;
+    if (windowClosed || (!text && attached.length === 0)) return;
     setInputText('');
     setAttached([]);
     setDropNote('');
     if (text) await onSendMessage(text, 'human'); // text first, then the photos, in order
-    for (const m of photos) await onSendMedia(m.id);
+    for (const m of attached) await onSendMedia(m.id);
   };
 
   const isMediaDrag = (e: React.DragEvent) => e.dataTransfer.types.includes(MEDIA_DRAG_TYPE);
@@ -166,10 +161,6 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
     e.preventDefault();
     setDragOver(false);
     if (windowClosed) return;
-    if (humanWindow) {
-      setDropNote('Photos can only be sent within 24 hours of the customer’s last message.');
-      return;
-    }
     if (thread.channel !== 'instagram') {
       setDropNote('Sending photos works in Instagram chats only for now.');
       return;
@@ -467,11 +458,6 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
                   <Attachment msg={msg} />
                 </p>
               </div>
-              {msg.humanAgent && (
-                <span className="text-[9px] font-bold bg-[#B8251B] text-white px-1.5 py-0.5 border border-black font-mono">
-                  HUMAN AGENT REPLY (AFTER 24H)
-                </span>
-              )}
             </div>
           );
           })()}</React.Fragment>;
@@ -481,15 +467,6 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
 
       {/* Bottom Reply Box */}
       <div data-print-hide className="p-3 md:p-4 border-t-4 border-black bg-white flex flex-col gap-2 shrink-0">
-        {humanWindow && (
-          <div role="status" className="bg-amber-100 border-2 border-black px-3 py-2 text-[11px] font-mono leading-snug flex items-start gap-2">
-            <Clock className="w-4 h-4 text-[#B8251B] shrink-0" />
-            <p>
-              <span className="font-bold uppercase">Human agent window.</span> The customer last wrote {ageLabel} ago.
-              Only a team member can reply; closes in {leftLabel}. Answer their question, no promotions.
-            </p>
-          </div>
-        )}
         {(attached.length > 0 || dropNote) && (
           <div className="flex flex-wrap items-center gap-2">
             {attached.map((m) => (
@@ -515,8 +492,6 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
             placeholder={
               windowClosed
                 ? 'Reply window closed: wait for the customer to message again'
-                : humanWindow
-                ? 'Reply as a human agent...'
                 : isEscalated
                 ? 'Human operator: type response in Nepali, Nepglish, or English...'
                 : 'Send message to customer across ' + thread.channel.toUpperCase() + '...'
@@ -531,7 +506,7 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
           <button
             id="generate-ai-draft-btn"
             onClick={handleGenerateAiDraft}
-            disabled={isGeneratingAiDraft || windowState !== 'open'}
+            disabled={isGeneratingAiDraft || windowClosed}
             className="pill mustard-bg text-black hover:bg-amber-400 cursor-pointer disabled:opacity-50 px-3 hidden sm:flex items-center gap-1.5"
             title="Ask Gemini RAG engine to suggest a draft response"
           >
@@ -545,13 +520,13 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
             disabled={windowClosed || (!inputText.trim() && attached.length === 0)}
             className="vermilion-bg text-white font-bold px-5 py-2 border-2 border-black shadow-[3px_3px_0px_black] hover:translate-x-[-1px] hover:translate-y-[-1px] active:translate-x-[2px] active:translate-y-[2px] cursor-pointer disabled:opacity-50 flex items-center gap-1.5 text-xs uppercase"
           >
-            <span>{humanWindow ? 'SEND AS HUMAN AGENT' : 'SEND'}</span>
+            <span>SEND</span>
             <Send className="w-3.5 h-3.5" />
           </button>
         </div>
 
         <div className="flex justify-between items-center text-[10px] font-mono text-[#1A1A1A]/70">
-          <span>Meta reply window: {windowState === 'open' ? 'Open (24h)' : humanWindow ? 'Human agent (7 days)' : 'Closed'}</span>
+          <span>Meta reply window: {windowClosed ? 'Closed' : 'Open (24h)'}</span>
           <span className="text-[#8F1810] font-bold">
             {isEscalated ? 'Manual Human Mode (Auto-pilot suspended)' : 'Auto-pilot Standby'}
           </span>
