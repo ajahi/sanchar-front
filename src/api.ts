@@ -367,6 +367,16 @@ export const unlinkFacebook = async (pageId: string): Promise<void> => {
   if (!res.ok) await asJson<unknown>(res, 'Could not disconnect the Page');
 };
 
+export const unlinkInstagram = async (igId: string): Promise<void> => {
+  const res = await fetch(`/api/v1/social-accounts/instagram/${igId}`, { method: 'DELETE' });
+  if (!res.ok) await asJson<unknown>(res, 'Could not disconnect the Instagram account');
+};
+
+export const unlinkWhatsApp = async (phoneNumberId: string): Promise<void> => {
+  const res = await fetch(`/api/v1/social-accounts/whatsapp/${phoneNumberId}`, { method: 'DELETE' });
+  if (!res.ok) await asJson<unknown>(res, 'Could not disconnect the WhatsApp number');
+};
+
 export async function sendReply(conversationId: string, text: string): Promise<ChatMessage> {
   const res = await fetch(`/api/v1/conversations/${conversationId}/messages`, {
     method: 'POST',

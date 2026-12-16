@@ -13,6 +13,8 @@ import {
   InstagramProfile,
   linkFacebook,
   unlinkFacebook,
+  unlinkInstagram,
+  unlinkWhatsApp,
   linkWhatsApp,
   WhatsAppAccount,
   WhatsAppSignup,
@@ -89,9 +91,6 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
   onClose,
   metaStatus,
 }) => {
-  const [webhookSecret, setWebhookSecret] = useState('socialsync_meta_wh_sec_991823');
-  const [isTestingWebhook, setIsTestingWebhook] = useState(false);
-  const [testResult, setTestResult] = useState<string | null>(null);
   // null = loading. PING = the same live fetch again.
   const [waAccounts, setWaAccounts] = useState<WhatsAppAccount[] | null>(null);
   const [waError, setWaError] = useState<string | null>(null);
@@ -108,6 +107,22 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
 
   const [igProfiles, setIgProfiles] = useState<InstagramProfile[] | null>(null);
   const [igError, setIgError] = useState<string | null>(null);
+
+  const loadInstagram = () => {
+    setIgError(null);
+    getInstagramProfiles().then(setIgProfiles).catch((e) => setIgError(e.message));
+  };
+
+  const handleIgUnlink = (a: InstagramProfile) => {
+    if (!confirm(`Disconnect ${a.username ? '@' + a.username : 'this Instagram account'}? Its messages stop arriving and its chats become read-only until you connect it again.`)) return;
+    unlinkInstagram(a.id).then(loadInstagram).catch((e) => setIgError(e.message));
+  };
+
+  const handleWaUnlink = (a: WhatsAppAccount) => {
+    if (!confirm(`Disconnect ${a.display_phone_number ?? 'this WhatsApp number'}? Its messages stop arriving and its chats become read-only until you connect it again.`)) return;
+    setWaError(null);
+    unlinkWhatsApp(a.phone_number_id).then(loadWhatsApp).catch((e) => setWaError(e.message));
+  };
 
   const [fbPages, setFbPages] = useState<FacebookPage[] | null>(null);
   const [fbError, setFbError] = useState<string | null>(null);
@@ -150,8 +165,7 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
       loadWhatsApp();
       loadWhatsAppSignup().then(setWaSignup).catch((e) => setWaSignup(e.message));
       loadFacebook();
-      setIgError(null);
-      getInstagramProfiles().then(setIgProfiles).catch((e) => setIgError(e.message));
+      loadInstagram();
     }
   }, [isOpen]);
 
@@ -189,15 +203,6 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
 
   const waAllOk = !!waAccounts?.length && waAccounts.every((a) => waChecks(a).every((c) => c.ok));
   const fbAllOk = !!fbPages?.length && fbPages.every((p) => fbChecks(p).every((c) => c.ok));
-
-  const handleTestPing = () => {
-    setIsTestingWebhook(true);
-    setTestResult(null);
-    setTimeout(() => {
-      setIsTestingWebhook(false);
-      setTestResult('HTTP 200 OK — Inbound Webhooks Verified for Messenger, Instagram, & WhatsApp');
-    }, 800);
-  };
 
   return (
     <Modal open={isOpen} onClose={onClose} title="Meta Integrations" icon={Settings} size="lg">
@@ -313,7 +318,9 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                       </button>
                     </div>
                   </div>
-                  <div className="p-2 bg-[#FAF3E0]/40 border border-black text-[10px] space-y-0.5">
+                  <details className="text-[10px]">
+                  <summary className="cursor-pointer opacity-70">Technical details</summary>
+                  <div className="mt-1 p-2 bg-[#FAF3E0]/40 border border-black text-[10px] space-y-0.5">
                     {fbChecks(p).map((c) => (
                       <div key={c.label}>
                         <span className={c.ok ? 'text-emerald-800' : 'text-[#B8251B]'}>{c.ok ? '✓' : '✗'}</span>{' '}
@@ -332,6 +339,7 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                           : 'none linked to this Page on Meta'}
                     </div>
                   </div>
+                  </details>
                 </div>
               ))}
               {!!fbPages?.length && (
@@ -393,9 +401,17 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                     <span className="opacity-70 text-[9px] block">PROFESSIONAL ACCOUNT:</span>
                     <span className="font-bold">{a.username ? `@${a.username}` : '—'}</span>
                   </div>
-                  <div>
-                    <span className="opacity-70 text-[9px] block">INSTAGRAM ACCOUNT ID:</span>
-                    <span className="font-mono">{a.id}</span>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="opacity-70 text-[9px] block">INSTAGRAM ACCOUNT ID:</span>
+                      <span className="font-mono">{a.id}</span>
+                    </div>
+                    <button
+                      onClick={() => handleIgUnlink(a)}
+                      className="pill bg-[#B8251B] text-white hover:opacity-90 cursor-pointer text-[9px]"
+                    >
+                      DISCONNECT
+                    </button>
                   </div>
                   {!a.live && (
                     <div className="col-span-2 text-[10px] text-[#B8251B]">
@@ -541,9 +557,17 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                       <span className="opacity-70 text-[9px] block">DISPLAY PHONE NUMBER:</span>
                       <span className="font-bold">{a.display_phone_number ?? '—'}</span>
                     </div>
-                    <div>
-                      <span className="opacity-70 text-[9px] block">VERIFIED NAME:</span>
-                      <span className="font-bold">{a.verified_name ?? '—'}</span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="opacity-70 text-[9px] block">VERIFIED NAME:</span>
+                        <span className="font-bold">{a.verified_name ?? '—'}</span>
+                      </div>
+                      <button
+                        onClick={() => handleWaUnlink(a)}
+                        className="pill bg-[#B8251B] text-white hover:opacity-90 cursor-pointer text-[9px]"
+                      >
+                        DISCONNECT
+                      </button>
                     </div>
                     <div>
                       <span className="opacity-70 text-[9px] block">PHONE NUMBER ID:</span>
@@ -556,7 +580,9 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                       </span>
                     </div>
                   </div>
-                  <div className="p-2 bg-[#FAF3E0]/40 border border-black text-[10px] space-y-0.5">
+                  <details className="text-[10px]">
+                  <summary className="cursor-pointer opacity-70">Technical details</summary>
+                  <div className="mt-1 p-2 bg-[#FAF3E0]/40 border border-black text-[10px] space-y-0.5">
                     {waChecks(a).map((c) => (
                       <div key={c.label}>
                         <span className={c.ok ? 'text-emerald-800' : 'text-[#B8251B]'}>{c.ok ? '✓' : '✗'}</span>{' '}
@@ -564,6 +590,7 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                       </div>
                     ))}
                   </div>
+                  </details>
                 </div>
               ))}
               {waAccounts !== null && (
@@ -581,49 +608,10 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
             </div>
           </div>
 
-          {/* Webhook Status & Diagnostics */}
-          <div className="matchbox-border p-3 aged-paper">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-bold text-[10px] uppercase font-serif">
-                Unified Webhook Endpoint & Deduplication Router
-              </span>
-              <button
-                onClick={handleTestPing}
-                disabled={isTestingWebhook}
-                className="pill bg-[#1A1A1A] text-white hover:bg-black cursor-pointer text-[9px]"
-              >
-                {isTestingWebhook ? (
-                  <RefreshCw className="w-3 h-3 animate-spin" />
-                ) : (
-                  'PING WEBHOOKS'
-                )}
-              </button>
-            </div>
-
-            <div className="p-2 bg-white border border-black text-[10px] space-y-1">
-              <div>
-                <span className="font-bold">Callback URL:</span>{' '}
-                <code className="text-[#B8251B]">https://api.socialsync.np/v1/meta/webhook</code>
-              </div>
-              <div>
-                <span className="font-bold">Verify Token:</span>{' '}
-                <code className="text-[#1A2B4C]">{webhookSecret}</code>
-              </div>
-            </div>
-
-            {testResult && (
-              <div className="mt-2 p-2 bg-emerald-100 border border-emerald-700 text-emerald-900 font-bold text-[10px]">
-                {testResult}
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Footer */}
-        <div className="p-3 bg-white border-t-2 border-black flex justify-between items-center shrink-0">
-          <span className="text-[10px] text-[#1A1A1A]/70">
-            Graph API Version: v21.0 • TLS 1.3
-          </span>
+        <div className="p-3 bg-white border-t-2 border-black flex justify-end items-center shrink-0">
           <div className="flex gap-2">
             <button
               onClick={onClose}
