@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  adminListFunnels, adminListTenants, adminSetTenantAi, adminSetTenantFunnel, adminSetTenantLimit, getMe, logout, type AdminTenant, type Funnel,
+  adminListFunnels, adminListTenants, adminSetTenantAi, adminSetTenantFunnel, adminSetTenantLimit, adminSetTenantPaid, getMe, logout, type AdminTenant, type Funnel,
 } from '../../src/api';
 import { Loader } from '../../src/components/Loader';
 import { Funnels } from './Funnels';
@@ -122,6 +122,17 @@ export default function AdminPage() {
     try {
       await adminSetTenantFunnel(t.id, key);
       setTenants((all) => all!.map((x) => (x.id === t.id ? { ...x, funnel_key: key } : x)));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setBusy(null);
+  };
+  const setPaid = async (t: AdminTenant) => {
+    setBusy(t.id);
+    setError(null);
+    try {
+      await adminSetTenantPaid(t.id, !t.paid);
+      setTenants((all) => all!.map((x) => (x.id === t.id ? { ...x, paid: !t.paid } : x)));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -251,12 +262,20 @@ export default function AdminPage() {
                     min={0}
                     defaultValue={t.daily_ai_limit ?? ''}
                     placeholder="∞"
-                    disabled={busy === t.id}
+                    disabled={busy === t.id || t.paid}
                     onBlur={(e) => setLimit(t, e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                     className="w-16 border border-black bg-white p-1"
-                    title="AI replies per Nepal day. Empty = no limit. Raise it after you have checked the payment."
+                    title="AI replies per Nepal day. Empty = no limit. Ignored while the tenant is paid."
                   />
+                  <button
+                    onClick={() => setPaid(t)}
+                    disabled={busy === t.id}
+                    className={`ml-2 border border-black px-1.5 py-0.5 font-bold cursor-pointer ${t.paid ? 'bg-emerald-700 text-white' : 'bg-amber-200'}`}
+                    title="Click to switch. Paid tenants have no daily limit. Set it after checking the payment screenshot."
+                  >
+                    {t.paid ? 'PAID' : 'UNPAID'}
+                  </button>
                 </td>
                 <td className="p-2">
                   <button
