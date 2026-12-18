@@ -18,6 +18,7 @@ import { OrdersModal } from './components/OrdersModal';
 import { PostModal } from './components/PostModal';
 import { KnowledgeModal } from './components/KnowledgeModal';
 import { StaffModal } from './components/StaffModal';
+import { PhoneModal } from './components/PhoneModal';
 import { Footer } from './components/Footer';
 
 export default function App({ publicMode = false }: { publicMode?: boolean }) {
@@ -42,6 +43,7 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   const [isPostOpen, setIsPostOpen] = useState(false);
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [canManage, setCanManage] = useState(false); // owner/admin; agents get a locked-down UI (backend enforces it too)
+  const [askPhone, setAskPhone] = useState(false); // owner/admin with no mobile number on file (every Instagram sign-up)
 
   // Filters
   const [selectedChannelFilter, setSelectedChannelFilter] = useState<'all' | ChannelType>('all');
@@ -49,6 +51,7 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
 
   const handleSignOut = async () => {
     sessionStorage.removeItem('ns_dashboard_seen'); // next login shows the dashboard again
+    sessionStorage.removeItem('phone-later'); // and asks for a missing mobile number again
     await logout();
     window.location.assign('/login');
   };
@@ -60,7 +63,10 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   useEffect(() => {
     Promise.all([getMyTenant(), getMe()])
       .then(([t, me]) => {
-        setCanManage(me.roles.some((r) => r === 'owner' || r === 'admin'));
+        const manages = me.roles.some((r) => r === 'owner' || r === 'admin');
+        setCanManage(manages);
+        // "Later" holds for this browser session only: the next login asks again until a number is saved.
+        setAskPhone(manages && !t.owner_phone && !sessionStorage.getItem('phone-later'));
         setCurrentUser({ id: t.id, email: me.email, businessName: t.name, ownerName: me.name });
       })
       // Clear the cookie too, or middleware bounces /login straight back here (reload loop).
@@ -376,6 +382,13 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
       />
 
       <StaffModal open={isStaffOpen} onClose={() => setIsStaffOpen(false)} />
+      <PhoneModal
+        open={askPhone}
+        onDone={(saved) => {
+          if (!saved) sessionStorage.setItem('phone-later', '1');
+          setAskPhone(false);
+        }}
+      />
 
       <PostModal open={isPostOpen} onClose={() => setIsPostOpen(false)} />
       <OrdersModal

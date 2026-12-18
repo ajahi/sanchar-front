@@ -1,6 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import { Bot } from 'lucide-react';
-import { getUsage, type Usage } from '../api';
+import { getUsage, startConnectIps, type Usage } from '../api';
+
+const PLANS = [
+  { plan: 'starter', label: 'Starter', price: 'NPR 3,000' },
+  { plan: 'pro', label: 'Pro', price: 'NPR 6,000' },
+] as const;
+
+const RETURNED: Record<string, string> = {
+  success: 'Payment received. Your plan is active.',
+  failed: 'The payment did not go through. Nothing was charged by Sanchar.',
+  pending: 'We could not confirm the payment yet. If money left your account, contact us.',
+};
+
+/** Hands the payer to connectIPS: a real form POST, as NCHL's login page expects. */
+const goPay = async (plan: 'starter' | 'pro') => {
+  const { url, fields } = await startConnectIps(plan);
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = url;
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = name;
+    input.value = value;
+    form.appendChild(input);
+  }
+  document.body.appendChild(form);
+  form.submit();
+};
 
 // Colour lives in the number, bar and pill, not the card: the clean theme repaints every matchbox card's background.
 const TONES = {
@@ -12,6 +40,18 @@ const TONES = {
 /** Today's AI replies against the tenant's daily limit; paid tenants just see the count. Refreshes every minute. */
 export const UsageBar: React.FC = () => {
   const [u, setU] = useState<Usage | null>(null);
+  const [paying, setPaying] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    // Back from connectIPS: /?payment=success|failed|pending. Show it once, then tidy the address bar.
+    const url = new URL(window.location.href);
+    const outcome = url.searchParams.get('payment');
+    if (outcome) {
+      setNote(RETURNED[outcome] ?? null);
+      url.searchParams.delete('payment');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+  }, []);
   useEffect(() => {
     const load = () => getUsage().then(setU).catch(() => {});
     load();
@@ -66,9 +106,38 @@ export const UsageBar: React.FC = () => {
             : 'Resets at midnight.'}
       </p>
 
+      {note && (
+        <p role="status" className="mt-2 border border-[#1A1A1A] bg-[#F0E4D4] px-2 py-1 font-mono text-[10px] font-bold leading-snug">{note}</p>
+      )}
+
+      {!u.paid && (
+        <div className="mt-2">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1A1A1A]/70">Upgrade · pay with connectIPS</p>
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            {PLANS.map((p) => (
+              <button
+                key={p.plan}
+                type="button"
+                disabled={paying !== null}
+                onClick={() => {
+                  setPaying(p.plan);
+                  setNote(null);
+                  goPay(p.plan).catch((e: Error) => { setNote(e.message); setPaying(null); });
+                }}
+                className="border-2 border-[#1A1A1A] bg-[#1A2B4C] px-2 py-1.5 text-left text-white cursor-pointer hover:bg-black disabled:opacity-60 disabled:cursor-wait"
+              >
+                <span className="block font-mono text-[10px] font-bold uppercase">{paying === p.plan ? 'Opening…' : p.label}</span>
+                <span className="block font-mono text-[11px] font-bold whitespace-nowrap">{p.price}</span>
+                <span className="block font-mono text-[9px] opacity-80">per month</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {limit !== null && (u.contact_phone || u.contact_email) && (
         <div className="mt-2 font-mono text-[10px] leading-snug text-[#1A1A1A]/70">
-          <p>Need more? Send a request and payment screenshot to:</p>
+          <p>Questions or another way to pay? Contact us:</p>
           <p className="mt-0.5 flex flex-wrap gap-x-2">
             {u.contact_phone && <a href={`tel:${u.contact_phone}`} className="whitespace-nowrap font-bold text-[#1A2B4C] underline">{u.contact_phone}</a>}
             {u.contact_email && <a href={`mailto:${u.contact_email}`} className="whitespace-nowrap font-bold text-[#1A2B4C] underline">{u.contact_email}</a>}
