@@ -252,10 +252,10 @@ dialog.modal[open]::backdrop {
   --toast-blur: 2px;
   --toast-scale: 0.97;
   --toast-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --stagger-dur: 500ms;
-  --stagger-distance: 12px;
-  --stagger-stagger: 40ms;
-  --stagger-blur: 3px;
+  --stagger-dur: 1300ms;
+  --stagger-distance: 24px;
+  --stagger-stagger: 220ms;
+  --stagger-blur: 6px;
   --stagger-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -325,8 +325,8 @@ dialog.modal[open]::backdrop {
 }
 
 /* Texts reveal */
+/* no display:block here: it would beat Tailwind's flex on the hero buttons and checklist */
 .t-stagger-line {
-  display: block;
   opacity: 0;
   transform: translateY(var(--stagger-distance));
   filter: blur(var(--stagger-blur));
@@ -361,7 +361,10 @@ dialog.modal[open]::backdrop {
 .t-stagger.is-auto .t-stagger-line {
   animation: t-stagger-in var(--stagger-dur) var(--stagger-ease) both;
 }
-.t-stagger.is-auto .t-stagger-line--2 { animation-delay: var(--stagger-stagger); }
+.t-stagger.is-auto .t-stagger-line--1 { animation-delay: var(--stagger-stagger); }
+.t-stagger.is-auto .t-stagger-line--2 { animation-delay: calc(2 * var(--stagger-stagger)); }
+.t-stagger.is-auto .t-stagger-line--3 { animation-delay: calc(3 * var(--stagger-stagger)); }
+.t-stagger.is-auto .t-stagger-line--4 { animation-delay: calc(4 * var(--stagger-stagger)); }
 @media (prefers-reduced-motion: reduce) {
   .t-stagger-line { transition: none !important; }
   .t-stagger.is-auto .t-stagger-line { animation: none; opacity: 1; transform: none; filter: none; }

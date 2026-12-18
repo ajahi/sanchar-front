@@ -137,7 +137,7 @@ function ChatCarousel() {
       <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className={`relative aspect-[457/640] overflow-hidden ${card}`}>
         {SHOTS.map((s, n) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={s.src} src={s.src} alt={s.alt} aria-hidden={i !== n} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${i === n ? 'opacity-100' : 'opacity-0'}`} />
+          <img key={s.src} src={s.src} alt={s.alt} aria-hidden={i !== n} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1300ms] ${i === n ? 'opacity-100' : 'opacity-0'}`} />
         ))}
       </div>
       <div className="flex items-center justify-center gap-3">
@@ -208,10 +208,10 @@ export default function LandingPage() {
         </header>
 
         <div id="top" className="pointer-events-none relative z-10 flex flex-col gap-10 px-5 pb-12 pt-10 sm:px-10 *:pointer-events-auto lg:absolute lg:inset-0 lg:flex-row lg:items-center lg:justify-evenly lg:pb-0 lg:pt-24">
-          <div className="mx-auto flex max-w-xl flex-col items-start gap-6 lg:mx-0">
-            <span className="rounded-full bg-[#FFB627] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em]">AI sales and support for Instagram, Messenger and WhatsApp</span>
-            {/* transitions.dev texts reveal, page-load variant: the key replays it when the market changes */}
-            <div key={region} className="t-stagger is-auto flex flex-col gap-6">
+          {/* transitions.dev texts reveal, page-load variant: lines rise in one after another; the key replays it when the market changes */}
+          <div key={region} className="t-stagger is-auto mx-auto flex max-w-xl flex-col items-start gap-6 lg:mx-0">
+            <span className="t-stagger-line rounded-full bg-[#FFB627] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em]">AI sales and support for Instagram, Messenger and WhatsApp</span>
+            <div className="flex flex-col gap-6">
               {np ? (
                 <h1 className="t-stagger-line t-stagger-line--1 lp-display text-[clamp(38px,5vw,62px)] leading-[1.08]">Every DM answered. <span className="text-[#CC3316]">In Nepali, Nepglish or English.</span></h1>
               ) : (
@@ -221,11 +221,11 @@ export default function LandingPage() {
                 </>
               )}
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className={`t-stagger-line t-stagger-line--${np ? 2 : 3} flex flex-wrap gap-3`}>
               <a href={SIGNUP} className="btn-pop inline-flex items-center gap-2 rounded-xl px-6 py-3.5 font-bold">Start 2-week free trial <ArrowRight className="h-4 w-4" /></a>
               <a href="#pricing" className={btnGhost}>See plans</a>
             </div>
-            <ul className="flex flex-col items-start gap-2.5 font-medium">
+            <ul className={`t-stagger-line t-stagger-line--${np ? 3 : 4} flex flex-col items-start gap-2.5 font-medium`}>
               {['24/7 customer support', 'Built on official Meta APIs', 'Meta business-verified', 'No Facebook Page needed for Instagram'].map((t) => (
                 <li key={t} className="flex items-center gap-2"><Check className="h-[18px] w-[18px] text-[#CC3316]" strokeWidth={2.6} />{t}</li>
               ))}
