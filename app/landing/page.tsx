@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ArrowRight, Check, Instagram, Clock, Image as ImageIcon, Languages, Mail, Pause, Phone, PhoneCall, Play,
   CalendarDays, UserRound, Workflow, Zap,
@@ -168,6 +168,25 @@ function UaeChat() {
   );
 }
 
+/** Scroll reveal: the hero's texts reveal (rise, blur, fade) played once when the block first scrolls into view.
+ *  dur: its length in ms (1300 to 1500 down the page); delay: ms before it starts. Reduced motion: globals.css shows it at once. */
+function Reveal({ children, dur = 1300, delay = 0 }: { children: ReactNode; dur?: number; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setShown(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShown(true); io.disconnect(); } }, { threshold: 0.12 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={`t-stagger${shown ? ' is-shown' : ''}`} style={{ '--stagger-dur': `${dur}ms` } as CSSProperties}>
+      <div className="t-stagger-line" style={{ transitionDelay: `${delay}ms` }}>{children}</div>
+    </div>
+  );
+}
+
 export default function LandingPage() {
   const [region, setRegion] = useState<Region>('np');
   const np = region === 'np';
@@ -231,14 +250,14 @@ export default function LandingPage() {
               ))}
             </ul>
           </div>
-          <div className="flex justify-center lg:w-[420px] lg:shrink-0">{np ? <ChatCarousel /> : <UaeChat />}</div>
+          <div key={region} className="t-stagger is-auto lg:w-[420px] lg:shrink-0"><div className="t-stagger-line t-stagger-line--1 flex w-full justify-center">{np ? <ChatCarousel /> : <UaeChat />}</div></div>
         </div>
       </section>
 
       {/* CLIENTS */}
       <section aria-labelledby="clients-title" className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-16">
-        <div className="flex flex-col gap-2.5"><span className={eyebrow}>Our clients</span><h2 id="clients-title" className={h2}>Businesses already answering with Sanchar</h2></div>
-        <div className="grid gap-6 md:grid-cols-3">
+        <Reveal dur={1400}><div className="flex flex-col gap-2.5"><span className={eyebrow}>Our clients</span><h2 id="clients-title" className={h2}>Businesses already answering with Sanchar</h2></div></Reveal>
+        <Reveal dur={1500} delay={150}><div className="grid gap-6 md:grid-cols-3">
           {CLIENTS.map((c) => (
             <figure key={c.handle} className={`${card} flex flex-col items-center gap-5 p-8 text-center`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -252,7 +271,7 @@ export default function LandingPage() {
               </figcaption>
             </figure>
           ))}
-        </div>
+        </div></Reveal>
       </section>
 
       {/* CHANNEL STRIP */}
@@ -265,8 +284,8 @@ export default function LandingPage() {
 
       {/* HOW IT WORKS */}
       <section id="how" className="mx-auto flex max-w-6xl flex-col gap-10 px-6 pb-10 pt-24">
-        <div className="flex flex-col gap-2.5"><span className={eyebrow}>How to make it work</span><h2 className={h2}>Four steps. Zero headaches.</h2></div>
-        <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-4">
+        <Reveal dur={1300}><div className="flex flex-col gap-2.5"><span className={eyebrow}>How to make it work</span><h2 className={h2}>Four steps. Zero headaches.</h2></div></Reveal>
+        <Reveal dur={1400} delay={150}><div className="grid gap-7 md:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(([n, t, d]) => (
             <div key={t} className={`${card} flex flex-col gap-3 p-7`}>
               <span className="text-[56px] font-bold leading-none text-[#CC3316]" style={{ fontFamily: 'Mukta, sans-serif' }}>{n}</span>
@@ -274,21 +293,21 @@ export default function LandingPage() {
               <p className="text-lg leading-relaxed">{d}</p>
             </div>
           ))}
-        </div>
+        </div></Reveal>
       </section>
 
       {/* PRICING */}
       <section id="pricing" className="bg-[#F1E6CC]">
         <div className="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-24">
-          <div className="flex flex-wrap items-end justify-between gap-5">
+          <Reveal dur={1300}><div className="flex flex-wrap items-end justify-between gap-5">
             <div className="flex flex-col gap-2.5">
               <span className={eyebrow}>Pricing</span>
               <h2 className={h2}>Start free. Pay when it sells.</h2>
               <p className="text-lg">Prices shown in {np ? 'Nepali rupees (NPR)' : 'UAE dirhams (AED)'}, billed monthly.</p>
             </div>
             <MarketToggle region={region} setRegion={setRegion} long />
-          </div>
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          </div></Reveal>
+          <Reveal dur={1500} delay={150}><div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
             {plans.map((p) => (
               <div key={p.name} className={`relative flex flex-col gap-4 rounded-3xl p-7 ${p.dark ? 'bg-[#2A211B] text-[#FAF3E0] shadow-2xl shadow-rose-900/30' : card}`}>
                 {p.dark && <span className="absolute -top-3.5 right-5 rounded-full bg-[#FFB627] px-3 py-1 text-xs font-extrabold tracking-widest text-[#2A211B]">NO LIMITS</span>}
@@ -299,15 +318,15 @@ export default function LandingPage() {
                 <a href={p.href} className={`mt-auto rounded-xl px-4 py-3.5 text-center font-bold ${p.dark ? 'btn-pop' : 'border border-[#E6D9BF] bg-[#FFFBF2] text-[#2A211B] hover:border-[#CC3316]'}`}>{p.cta}</a>
               </div>
             ))}
-          </div>
+          </div></Reveal>
           <p className="text-sm">Meta&apos;s own WhatsApp messaging fees, where they apply, are billed at cost.</p>
         </div>
       </section>
 
       {/* FEATURES */}
       <section id="features" className="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-20">
-        <div className="flex max-w-3xl flex-col gap-2.5"><span className={eyebrow}>Features</span><h2 className={h2}>More than a chatbot. A salesperson that never sleeps.</h2></div>
-        <div className="grid gap-px overflow-hidden rounded-2xl border border-[#E6D9BF] bg-[#E6D9BF] sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal dur={1300}><div className="flex max-w-3xl flex-col gap-2.5"><span className={eyebrow}>Features</span><h2 className={h2}>More than a chatbot. A salesperson that never sleeps.</h2></div></Reveal>
+        <Reveal dur={1400} delay={150}><div className="grid gap-px overflow-hidden rounded-2xl border border-[#E6D9BF] bg-[#E6D9BF] sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map(([Icon, t, d]) => (
             <div key={t} className="flex flex-col gap-2.5 bg-[#FFFBF2] p-7">
               <Icon className="h-8 w-8 text-[#CC3316]" strokeWidth={2} aria-hidden />
@@ -315,41 +334,41 @@ export default function LandingPage() {
               <p className="leading-relaxed">{d}</p>
             </div>
           ))}
-        </div>
+        </div></Reveal>
       </section>
 
       {/* WHO IT'S FOR */}
       <section className="mx-auto flex max-w-6xl flex-col gap-7 px-6 pb-20">
-        <h2 className="lp-display text-[clamp(28px,3vw,38px)] leading-[1.1]">Made for businesses that sell in the DMs</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal dur={1300}><h2 className="lp-display text-[clamp(28px,3vw,38px)] leading-[1.1]">Made for businesses that sell in the DMs</h2></Reveal>
+        <Reveal dur={1400} delay={150}><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {WHO.map(([t, d, text, bg]) => (
             <div key={t} className={`flex flex-col gap-2 rounded-2xl border border-[#E6D9BF] p-6 ${text}`} style={{ background: bg }}>
               <h3 className="text-xl font-extrabold">{t}</h3>
               <p className="leading-relaxed">{d}</p>
             </div>
           ))}
-        </div>
+        </div></Reveal>
       </section>
 
       {/* FAQ */}
       <section id="faq" className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-24">
-        <h2 className={h2}>Questions</h2>
-        <div className="border-t border-[#E6D9BF]">
+        <Reveal dur={1300}><h2 className={h2}>Questions</h2></Reveal>
+        <Reveal dur={1500} delay={150}><div className="border-t border-[#E6D9BF]">
           {FAQ.map(([q, a]) => <Faq key={q} q={q} a={a} />)}
-        </div>
+        </div></Reveal>
       </section>
 
       {/* FINAL CTA */}
       <section className="btn-pop">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-6 py-20">
-          <div className="flex max-w-2xl flex-col gap-3">
+          <Reveal dur={1500}><div className="flex max-w-2xl flex-col gap-3">
             <h2 className="lp-display text-[clamp(32px,4vw,50px)] leading-[1.05]">Stop losing sales to slow replies.</h2>
             <p className="text-xl leading-relaxed">Start your 2-week free trial today, or email us and we&apos;ll help you set Sanchar up on your own account.</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
+          </div></Reveal>
+          <Reveal dur={1500} delay={200}><div className="flex flex-wrap gap-3">
             <a href={SIGNUP} className="rounded-xl bg-[#FAF3E0] px-7 py-4 font-bold text-[#2A211B]">Start free trial</a>
             <a href={`mailto:${EMAIL}?subject=Sanchar%20demo`} className="rounded-xl border-2 border-white px-7 py-4 font-bold text-white">Email us</a>
-          </div>
+          </div></Reveal>
         </div>
       </section>
 
