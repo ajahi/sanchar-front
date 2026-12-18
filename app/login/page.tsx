@@ -102,7 +102,7 @@ export default function LoginPage() {
         <BubbleScene hot={igHot} />
       </div>
 
-      <header className="relative z-10 flex items-center gap-3 px-5 pt-5 sm:px-10 sm:pt-8">
+      <header className="t-rise relative z-10 flex items-center gap-3 px-5 pt-5 sm:px-10 sm:pt-8">
         <a href="/" aria-label="Sanchar home" className="flex items-center gap-3">
         <span className="btn-pop flex h-9 w-9 items-center justify-center rounded-xl p-1.5">
           <SancharLogo className="h-6 w-6 text-[#FFFBF2]" />
@@ -113,14 +113,14 @@ export default function LoginPage() {
       </header>
 
       <div className="pointer-events-none relative z-10 px-5 pt-[30vh] sm:px-10 lg:fixed lg:bottom-10 lg:pt-0">
-        <h1 className="lp-display max-w-xl text-4xl leading-[1.08] sm:text-5xl lg:text-6xl">
+        <h1 className="t-rise [--rise-delay:220ms] lp-display max-w-xl text-4xl leading-[1.08] sm:text-5xl lg:text-6xl">
           Automate your <span className="text-[#CC3316]">social replies.</span>
         </h1>
-        <p className="mt-3 max-w-md text-[#6B5D4F]">
+        <p className="t-rise [--rise-delay:440ms] [--rise-dur:1400ms] mt-3 max-w-md text-[#6B5D4F]">
           We&apos;re helping small businesses grow by automating their social media. Connect Instagram, WhatsApp and
           Messenger in one place, and Sanchar answers your customers in Nepali, Nepglish and English.
         </p>
-        <section aria-label="Contact us" className="pointer-events-auto mt-4 flex max-w-lg flex-wrap items-center gap-2 text-sm">
+        <section aria-label="Contact us" className="t-rise [--rise-delay:660ms] [--rise-dur:1500ms] pointer-events-auto mt-4 flex max-w-lg flex-wrap items-center gap-2 text-sm">
           <span className="mr-1 font-semibold">Get in touch:</span>
           {CONTACTS.map(({ href, text, Icon }) => (
             <a
@@ -136,7 +136,7 @@ export default function LoginPage() {
       </div>
 
       <main className="relative z-10 mx-4 mb-10 mt-8 sm:mx-auto sm:max-w-md lg:fixed lg:right-12 lg:top-1/2 lg:m-0 lg:w-[420px] lg:-translate-y-1/2">
-        <div className="rounded-3xl border border-[#E6D9BF] bg-[#FFFBF2]/75 p-7 shadow-2xl shadow-amber-900/15 backdrop-blur-xl sm:p-8">
+        <div className="t-rise [--rise-delay:300ms] [--rise-dur:1500ms] rounded-3xl border border-[#E6D9BF] bg-[#FFFBF2]/75 p-7 shadow-2xl shadow-amber-900/15 backdrop-blur-xl sm:p-8">
           <h2 className="lp-display text-3xl">{sentTo ? 'Check your inbox' : signup ? 'Create account' : 'Welcome back'}</h2>
           <p className="mb-6 mt-1.5 text-sm text-[#6B5D4F]">
             {sentTo ? 'One more step to activate your account.' : signup ? 'Start automating replies in minutes.' : 'Log in to your Sanchar workspace.'}

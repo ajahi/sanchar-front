@@ -305,7 +305,7 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
       {/* Main 12-Column High Density Workspace */}
       <main className="flex-1 grid grid-cols-12 gap-0 overflow-hidden min-h-0">
         {/* Left Column: Feeds & Navigation */}
-        <div className={`${mobileChatOpen ? 'hidden' : ''} md:block col-span-12 md:col-span-4 lg:col-span-3 xl:col-span-2 overflow-hidden h-full`}>
+        <div className={`t-rise-md ${mobileChatOpen ? 'hidden' : ''} md:block col-span-12 md:col-span-4 lg:col-span-3 xl:col-span-2 overflow-hidden h-full`}>
           <SidebarNav
             loading={!threadsLoaded}
             threads={threads}
@@ -322,7 +322,7 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
         </div>
 
         {/* Center Column: Omnichannel Live Feed & Operator Controls */}
-        <div className={`${mobileChatOpen ? 'flex' : 'hidden'} md:flex flex-col col-span-12 md:col-span-8 ${publicMode ? 'lg:col-span-9 xl:col-span-10' : 'lg:col-span-6 xl:col-span-7'} overflow-hidden h-full`}>
+        <div className={`t-rise-md [--rise-delay:150ms] [--rise-dur:1400ms] ${mobileChatOpen ? 'flex' : 'hidden'} md:flex flex-col col-span-12 md:col-span-8 ${publicMode ? 'lg:col-span-9 xl:col-span-10' : 'lg:col-span-6 xl:col-span-7'} overflow-hidden h-full`}>
           <button
             onClick={() => setMobileChatOpen(false)}
             className="md:hidden flex items-center gap-2 px-3 py-2 border-b-2 border-black aged-paper font-mono text-xs font-bold uppercase shrink-0"
@@ -343,7 +343,7 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
         </div>
 
         {/* Right Column: lead, ad source and shop photos */}
-        <div className={`${publicMode ? 'hidden' : 'hidden lg:block'} lg:col-span-3 xl:col-span-3 overflow-hidden h-full`}>
+        <div className={`t-rise-md [--rise-delay:300ms] [--rise-dur:1500ms] ${publicMode ? 'hidden' : 'hidden lg:block'} lg:col-span-3 xl:col-span-3 overflow-hidden h-full`}>
           <RightInspector
             activeThread={activeThread}
             onMediaSent={appendSentMedia}

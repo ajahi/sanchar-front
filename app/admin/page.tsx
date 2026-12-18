@@ -165,7 +165,7 @@ export default function AdminPage() {
 
   return (
     <main className="p-4 md:p-6 space-y-4 font-mono text-xs max-w-7xl mx-auto">
-      <header className="flex items-center justify-between">
+      <header className="t-rise flex items-center justify-between">
         <h1 className="text-lg font-black uppercase tracking-widest">Sanchar · Super Admin</h1>
         <button
           className="pill aged-paper text-black cursor-pointer"
@@ -175,7 +175,7 @@ export default function AdminPage() {
         </button>
       </header>
 
-      <section className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+      <section className="t-rise [--rise-delay:200ms] [--rise-dur:1400ms] grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
         <Stat label="Tenants" value={tenants.length} />
         <Stat label="AI on" value={tenants.filter((t) => t.ai_auto_reply).length} />
         <Stat label="Customers" value={sum('customers')} />
@@ -185,7 +185,7 @@ export default function AdminPage() {
         <Stat label="Need a human" value={sum('open_handovers')} />
       </section>
 
-      <section className="space-y-2">
+      <section className="t-rise [--rise-delay:400ms] [--rise-dur:1500ms] space-y-2">
         <div className="flex items-center gap-2">
           <p className="text-[10px] uppercase tracking-widest text-stone-600 mr-1">Growth</p>
           {[30, 90, 365].map((d) => (
@@ -208,7 +208,7 @@ export default function AdminPage() {
 
       {error && <p role="alert" className="font-bold text-[#B8251B]">{error}</p>}
 
-      <Funnels funnels={funnels} tenants={tenants} reload={loadFunnels} />
+      <div className="t-rise [--rise-delay:600ms] [--rise-dur:1500ms]"><Funnels funnels={funnels} tenants={tenants} reload={loadFunnels} /></div>
 
       <input
         value={q}

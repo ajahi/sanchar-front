@@ -498,3 +498,19 @@ body.theme-soft {
    `body .lp *` outranks `.theme-clean *`, which forces the app font on every element. */
 body .lp, body .lp * { font-family: Archivo, Mukta, system-ui, sans-serif; }
 body .lp .lp-display, body .lp .lp-display * { font-family: 'Archivo Black', Mukta, sans-serif; font-weight: 400; letter-spacing: -0.01em; }
+
+/* Page-load rise for the login page and the app shell: the landing hero's texts reveal (rise, blur, fade), one length
+   per element in --rise-dur (1300 to 1500 ms), started --rise-delay late. Unlike .t-stagger-line it sets no will-change
+   and ends on transform: none / filter: none, so it never becomes the containing block of a fixed child (dropdowns,
+   lightboxes). .t-rise-md is the same from 768px up (the dashboard's mobile list/chat switch must not replay it). */
+@keyframes t-rise {
+  from { opacity: 0; transform: translateY(var(--stagger-distance)); filter: blur(var(--stagger-blur)); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+.t-rise { animation: t-rise var(--rise-dur, 1300ms) var(--stagger-ease) var(--rise-delay, 0ms) both; }
+@media (min-width: 768px) {
+  .t-rise-md { animation: t-rise var(--rise-dur, 1300ms) var(--stagger-ease) var(--rise-delay, 0ms) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-rise, .t-rise-md { animation: none; }
+}

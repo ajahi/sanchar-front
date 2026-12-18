@@ -33,7 +33,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [profileOpen, setProfileOpen] = React.useState(false);
   return (
-    <header className="relative flex items-center justify-between px-3 sm:px-4 py-2.5 border-b-4 border-black vermilion-bg text-white select-none shrink-0 flex-wrap gap-2">
+    <header className="t-rise-md relative flex items-center justify-between px-3 sm:px-4 py-2.5 border-b-4 border-black vermilion-bg text-white select-none shrink-0 flex-wrap gap-2">
       {/* Brand & Vintage Matchbox Emblem */}
       <div className="flex items-center gap-2.5">
         <div className="h-10 w-10 bg-[#FAF3E0] border-2 border-black flex items-center justify-center p-1 shadow-[2px_2px_0px_#1A1A1A]">
