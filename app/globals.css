@@ -187,27 +187,34 @@
 }
 
 /* ---- Modals: one place defines how every dialog opens and closes (see src/components/Modal.tsx) ----
-   Panel eases up and fades in over 250ms on an expo-out curve; closing is a quicker 150ms fade.
-   `allow-discrete` on display/overlay keeps the <dialog> in the top layer while it animates out. */
+   transitions.dev "Modal open / close" tuning (scale up from centre on --modal-ease, quicker close), kept on the
+   native <dialog>: `allow-discrete` on display/overlay keeps it in the top layer while it animates out. */
+:root {
+  --modal-open-dur: 250ms;
+  --modal-close-dur: 150ms;
+  --modal-scale: 0.96;
+  --modal-scale-close: 0.96;
+  --modal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
 dialog.modal {
+  transform-origin: center;
   opacity: 0;
-  transform: translateY(14px) scale(0.97);
+  transform: scale(var(--modal-scale-close));
   transition:
-    opacity 150ms ease-in,
-    transform 150ms ease-in,
-    overlay 150ms allow-discrete,
-    display 150ms allow-discrete;
+    opacity   var(--modal-close-dur) var(--modal-ease),
+    transform var(--modal-close-dur) var(--modal-ease),
+    overlay   var(--modal-close-dur) allow-discrete,
+    display   var(--modal-close-dur) allow-discrete;
 }
 dialog.modal[open] {
   opacity: 1;
-  transform: none;
-  transition-duration: 250ms;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transform: scale(1);
+  transition-duration: var(--modal-open-dur);
 }
 @starting-style {
   dialog.modal[open] {
     opacity: 0;
-    transform: translateY(14px) scale(0.97);
+    transform: scale(var(--modal-scale));
   }
 }
 dialog.modal::backdrop {
@@ -230,6 +237,134 @@ dialog.modal[open]::backdrop {
   dialog.modal::backdrop {
     transition: none;
   }
+}
+
+/* ---- transitions.dev snippets (skills/transitions-dev), pasted as shipped: accordion (landing FAQ),
+   toast (inbox reply-window notice), texts reveal (landing hero). Each keeps its reduced-motion guard. ---- */
+:root {
+  --acc-expand: 250ms;
+  --acc-collapse: 250ms;
+  --acc-chevron: 250ms;
+  --acc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --toast-open: 350ms;
+  --toast-close: 250ms;
+  --toast-distance: 16px;
+  --toast-blur: 2px;
+  --toast-scale: 0.97;
+  --toast-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --stagger-dur: 500ms;
+  --stagger-distance: 12px;
+  --stagger-stagger: 40ms;
+  --stagger-blur: 3px;
+  --stagger-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Accordion expand */
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--acc-expand) var(--acc-ease);
+}
+.t-acc-panel-inner {
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity var(--acc-collapse) var(--acc-ease),
+    filter var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel-inner {
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    opacity var(--acc-expand) var(--acc-ease),
+    filter var(--acc-expand) var(--acc-ease);
+}
+.t-acc-chevron {
+  display: inline-flex;
+  transform: scaleY(1);
+  transform-origin: center;
+  transition: transform var(--acc-chevron) var(--acc-ease);
+}
+.t-acc-chevron path { vector-effect: non-scaling-stroke; }
+.t-acc[data-open="true"] .t-acc-chevron {
+  transform: scaleY(-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-acc-panel, .t-acc-panel-inner, .t-acc-chevron {
+    transition: none !important;
+  }
+}
+
+/* Toast open / close */
+.t-toast {
+  opacity: 0;
+  transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
+  filter: blur(var(--toast-blur));
+  will-change: transform, opacity, filter;
+  transition:
+    opacity var(--toast-close) var(--toast-ease),
+    transform var(--toast-close) var(--toast-ease),
+    filter var(--toast-close) var(--toast-ease);
+}
+.t-toast.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+  transition:
+    opacity var(--toast-open) var(--toast-ease),
+    transform var(--toast-open) var(--toast-ease),
+    filter var(--toast-open) var(--toast-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-toast { transition: none !important; }
+}
+
+/* Texts reveal */
+.t-stagger-line {
+  display: block;
+  opacity: 0;
+  transform: translateY(var(--stagger-distance));
+  filter: blur(var(--stagger-blur));
+  transition:
+    opacity   var(--stagger-dur) var(--stagger-ease),
+    transform var(--stagger-dur) var(--stagger-ease),
+    filter    var(--stagger-dur) var(--stagger-ease);
+  will-change: transform, opacity, filter;
+}
+.t-stagger-line--2 { transition-delay: var(--stagger-stagger); }
+.t-stagger.is-shown .t-stagger-line {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+.t-stagger.is-hiding .t-stagger-line {
+  opacity: 0;
+  transform: translateY(0);
+  filter: blur(0);
+  transition:
+    opacity 200ms ease,
+    transform 0s linear,
+    filter 0s linear;
+  transition-delay: 0s;
+}
+/* Page-load variant: the same reveal as a CSS animation, so it plays on first paint without waiting for
+   JavaScript (the class-toggled version above keeps the hero invisible until the page hydrates). */
+@keyframes t-stagger-in {
+  from { opacity: 0; transform: translateY(var(--stagger-distance)); filter: blur(var(--stagger-blur)); }
+  to   { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.t-stagger.is-auto .t-stagger-line {
+  animation: t-stagger-in var(--stagger-dur) var(--stagger-ease) both;
+}
+.t-stagger.is-auto .t-stagger-line--2 { animation-delay: var(--stagger-stagger); }
+@media (prefers-reduced-motion: reduce) {
+  .t-stagger-line { transition: none !important; }
+  .t-stagger.is-auto .t-stagger-line { animation: none; opacity: 1; transform: none; filter: none; }
 }
 
 /* ---- App-wide cream look: <body class="theme-clean theme-soft"> in app/layout.tsx ----

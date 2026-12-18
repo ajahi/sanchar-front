@@ -7,6 +7,33 @@ import {
 } from 'lucide-react';
 import { SancharLogo } from '../../src/components/SancharLogo';
 
+/** transitions.dev "Accordion expand": one FAQ entry. */
+function Faq({ q, a }: { q: string; a: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="t-acc border-b border-[#E6D9BF] py-5" data-open={open}>
+      <button
+        type="button"
+        className="t-acc-head flex w-full cursor-pointer items-center justify-between gap-4 text-left text-xl font-extrabold"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {q}
+        <span className="t-acc-chevron text-[#CC3316]" aria-hidden>
+          <svg viewBox="0 0 16 16" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 6.5L8 10.5L12 6.5" />
+          </svg>
+        </span>
+      </button>
+      <div className="t-acc-panel">
+        <div className="t-acc-panel-inner">
+          <p className="pt-2 text-lg leading-relaxed">{a}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type Region = 'np' | 'ae';
 const PHONE = '9765944008';
 const EMAIL = 'himaliamit1@gmail.com';
@@ -183,14 +210,17 @@ export default function LandingPage() {
         <div id="top" className="pointer-events-none relative z-10 flex flex-col gap-10 px-5 pb-12 pt-10 sm:px-10 *:pointer-events-auto lg:absolute lg:inset-0 lg:flex-row lg:items-center lg:justify-evenly lg:pb-0 lg:pt-24">
           <div className="mx-auto flex max-w-xl flex-col items-start gap-6 lg:mx-0">
             <span className="rounded-full bg-[#FFB627] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em]">AI sales and support for Instagram, Messenger and WhatsApp</span>
-            {np ? (
-              <h1 className="lp-display text-[clamp(38px,5vw,62px)] leading-[1.08]">Every DM answered. <span className="text-[#CC3316]">In Nepali, Nepglish or English.</span></h1>
-            ) : (
-              <>
-                <h1 className="lp-display text-[clamp(38px,5vw,62px)] leading-[1.08]">Every DM answered, <span className="text-[#CC3316]">before your competitor replies.</span></h1>
-                <p className="max-w-lg text-lg leading-relaxed text-[#6B5D4F]">Sanchar answers WhatsApp, Instagram and Messenger enquiries in seconds, qualifies leads and takes bookings around the clock. Your team steps in only when it matters.</p>
-              </>
-            )}
+            {/* transitions.dev texts reveal, page-load variant: the key replays it when the market changes */}
+            <div key={region} className="t-stagger is-auto flex flex-col gap-6">
+              {np ? (
+                <h1 className="t-stagger-line t-stagger-line--1 lp-display text-[clamp(38px,5vw,62px)] leading-[1.08]">Every DM answered. <span className="text-[#CC3316]">In Nepali, Nepglish or English.</span></h1>
+              ) : (
+                <>
+                  <h1 className="t-stagger-line t-stagger-line--1 lp-display text-[clamp(38px,5vw,62px)] leading-[1.08]">Every DM answered, <span className="text-[#CC3316]">before your competitor replies.</span></h1>
+                  <p className="t-stagger-line t-stagger-line--2 max-w-lg text-lg leading-relaxed text-[#6B5D4F]">Sanchar answers WhatsApp, Instagram and Messenger enquiries in seconds, qualifies leads and takes bookings around the clock. Your team steps in only when it matters.</p>
+                </>
+              )}
+            </div>
             <div className="flex flex-wrap gap-3">
               <a href={SIGNUP} className="btn-pop inline-flex items-center gap-2 rounded-xl px-6 py-3.5 font-bold">Start 2-week free trial <ArrowRight className="h-4 w-4" /></a>
               <a href="#pricing" className={btnGhost}>See plans</a>
@@ -305,14 +335,7 @@ export default function LandingPage() {
       <section id="faq" className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-24">
         <h2 className={h2}>Questions</h2>
         <div className="border-t border-[#E6D9BF]">
-          {FAQ.map(([q, a]) => (
-            <details key={q} className="group border-b border-[#E6D9BF] py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-xl font-extrabold">
-                {q}<span className="text-2xl text-[#CC3316] transition group-open:rotate-45" aria-hidden>+</span>
-              </summary>
-              <p className="mt-2 text-lg leading-relaxed">{a}</p>
-            </details>
-          ))}
+          {FAQ.map(([q, a]) => <Faq key={q} q={q} a={a} />)}
         </div>
       </section>
 

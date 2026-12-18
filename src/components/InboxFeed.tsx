@@ -337,11 +337,12 @@ export const InboxFeed: React.FC<InboxFeedProps> = ({
 
       <div className="relative flex-1 min-h-0 flex flex-col">
       {/* 24h reply window closed: a toast over the messages (Meta would reject a send; the composer is disabled below) */}
-      {windowClosed && toastOpen && (
+      {windowClosed && (
         <div
           role="alert"
           data-print-hide
-          className="absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[min(32rem,calc(100%-2rem))] bg-amber-100 text-[#1A1A1A] px-3 py-2.5 border-2 border-black shadow-[4px_4px_0px_#1A1A1A] flex items-start gap-2"
+          aria-hidden={!toastOpen}
+          className={`t-toast ${toastOpen ? 'is-open' : 'pointer-events-none'} absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[min(32rem,calc(100%-2rem))] bg-amber-100 text-[#1A1A1A] px-3 py-2.5 border-2 border-black shadow-[4px_4px_0px_#1A1A1A] flex items-start gap-2`}
         >
           <Clock className="w-4 h-4 mt-0.5 text-[#B8251B] shrink-0" />
           <p className="flex-1 text-[11px] font-mono leading-snug">
