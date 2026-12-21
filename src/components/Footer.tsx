@@ -12,7 +12,7 @@ export const Footer: React.FC<FooterProps> = ({
   tokenUsage = 412,
 }) => {
   return (
-    <footer className="h-8 bg-black text-white flex items-center px-4 justify-between text-[10px] font-mono font-bold select-none shrink-0 border-t-2 border-black">
+    <footer className="t-rise-md [--rise-delay:450ms] h-8 bg-black text-white flex items-center px-4 justify-between text-[10px] font-mono font-bold select-none shrink-0 border-t-2 border-black">
       <div className="flex items-center gap-2">
         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
         <span>SYSTEM ID: {systemId}</span>

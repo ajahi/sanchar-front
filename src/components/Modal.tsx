@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X, type LucideIcon } from 'lucide-react';
 
-const SIZES = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-2xl', xl: 'max-w-3xl' };
+const SIZES = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-2xl', xl: 'max-w-3xl', '2xl': 'max-w-5xl' };
 
 // The one modal. Native <dialog>: top layer above everything, Esc closes it, focus stays inside,
 // and a click on the backdrop closes it. Open/close animation lives in globals.css (`dialog.modal`).
@@ -35,7 +35,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      onClose={(e) => e.target === e.currentTarget && onClose()} // a nested dialog's close event bubbles up: only react to our own
       onClick={(e) => e.target === ref.current && onClose()}
       className={`modal m-auto w-[94vw] ${SIZES[size]} max-h-[90vh] p-0 matchbox-border bg-[#FAF3E0] text-[#1A1A1A] shadow-[8px_8px_0px_#1A1A1A] select-text`}
     >

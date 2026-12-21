@@ -12,8 +12,14 @@ import {
   INSTAGRAM_LOGIN_URL,
   InstagramProfile,
   linkFacebook,
+  unlinkFacebook,
+  unlinkInstagram,
+  unlinkWhatsApp,
   linkWhatsApp,
   WhatsAppAccount,
+  WhatsAppSignup,
+  loadWhatsAppSignup,
+  connectWhatsApp,
 } from '../api';
 
 // Tenants share their WhatsApp account with this business (Hachuwa market) as a partner.
@@ -78,25 +84,13 @@ interface MetaSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   metaStatus: MetaConnectionStatus;
-  businessName: string;
-  onUpdateBusinessName: (name: string) => void;
-  defaultLanguage: 'nepali' | 'nepglish' | 'english';
-  onChangeLanguage: (lang: 'nepali' | 'nepglish' | 'english') => void;
 }
 
 export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
   isOpen,
   onClose,
   metaStatus,
-  businessName,
-  onUpdateBusinessName,
-  defaultLanguage,
-  onChangeLanguage,
 }) => {
-  const [bName, setBName] = useState(businessName);
-  const [webhookSecret, setWebhookSecret] = useState('socialsync_meta_wh_sec_991823');
-  const [isTestingWebhook, setIsTestingWebhook] = useState(false);
-  const [testResult, setTestResult] = useState<string | null>(null);
   // null = loading. PING = the same live fetch again.
   const [waAccounts, setWaAccounts] = useState<WhatsAppAccount[] | null>(null);
   const [waError, setWaError] = useState<string | null>(null);
@@ -113,6 +107,22 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
 
   const [igProfiles, setIgProfiles] = useState<InstagramProfile[] | null>(null);
   const [igError, setIgError] = useState<string | null>(null);
+
+  const loadInstagram = () => {
+    setIgError(null);
+    getInstagramProfiles().then(setIgProfiles).catch((e) => setIgError(e.message));
+  };
+
+  const handleIgUnlink = (a: InstagramProfile) => {
+    if (!confirm(`Disconnect ${a.username ? '@' + a.username : 'this Instagram account'}? Its messages stop arriving and its chats become read-only until you connect it again.`)) return;
+    unlinkInstagram(a.id).then(loadInstagram).catch((e) => setIgError(e.message));
+  };
+
+  const handleWaUnlink = (a: WhatsAppAccount) => {
+    if (!confirm(`Disconnect ${a.display_phone_number ?? 'this WhatsApp number'}? Its messages stop arriving and its chats become read-only until you connect it again.`)) return;
+    setWaError(null);
+    unlinkWhatsApp(a.phone_number_id).then(loadWhatsApp).catch((e) => setWaError(e.message));
+  };
 
   const [fbPages, setFbPages] = useState<FacebookPage[] | null>(null);
   const [fbError, setFbError] = useState<string | null>(null);
@@ -131,6 +141,12 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
       .finally(() => setFbPinging(false));
   };
 
+  const handleFbUnlink = (p: FacebookPage) => {
+    if (!confirm(`Disconnect "${p.name ?? p.page_id}"? Its messages stop arriving and its chats become read-only until you connect it again.`)) return;
+    setFbError(null);
+    unlinkFacebook(p.page_id).then(loadFacebook).catch((e) => setFbError(e.message));
+  };
+
   const handleFbLink = () => {
     setFbLinking(true);
     setFbLinkError(null);
@@ -147,9 +163,9 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       loadWhatsApp();
+      loadWhatsAppSignup().then(setWaSignup).catch((e) => setWaSignup(e.message));
       loadFacebook();
-      setIgError(null);
-      getInstagramProfiles().then(setIgProfiles).catch((e) => setIgError(e.message));
+      loadInstagram();
     }
   }, [isOpen]);
 
@@ -157,6 +173,20 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
   const [linkWabaId, setLinkWabaId] = useState('');
   const [linking, setLinking] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
+
+  // Meta's Embedded Signup, loaded when Channels opens. undefined = loading; a string = why it's unavailable.
+  const [waSignup, setWaSignup] = useState<WhatsAppSignup | string>();
+  const [waConnecting, setWaConnecting] = useState(false);
+
+  const handleWaSignup = () => {
+    if (typeof waSignup !== 'object') return;
+    setWaConnecting(true);
+    setWaError(null);
+    connectWhatsApp(waSignup) // opens the popup right away, inside this click
+      .then(loadWhatsApp)
+      .catch((e) => setWaError(e.message))
+      .finally(() => setWaConnecting(false));
+  };
 
   const handleLink = () => {
     setLinking(true);
@@ -174,60 +204,11 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
   const waAllOk = !!waAccounts?.length && waAccounts.every((a) => waChecks(a).every((c) => c.ok));
   const fbAllOk = !!fbPages?.length && fbPages.every((p) => fbChecks(p).every((c) => c.ok));
 
-  const handleTestPing = () => {
-    setIsTestingWebhook(true);
-    setTestResult(null);
-    setTimeout(() => {
-      setIsTestingWebhook(false);
-      setTestResult('HTTP 200 OK — Inbound Webhooks Verified for Messenger, Instagram, & WhatsApp');
-    }, 800);
-  };
-
-  const handleSave = () => {
-    onUpdateBusinessName(bName);
-    onClose();
-  };
-
   return (
-    <Modal open={isOpen} onClose={onClose} title="Meta Integrations & Merchant Setup" icon={Settings} size="lg">
+    <Modal open={isOpen} onClose={onClose} title="Meta Integrations" icon={Settings} size="lg">
 
         {/* Content */}
         <div className="p-4 overflow-y-auto space-y-4 font-mono text-xs">
-          {/* Merchant Setup */}
-          <div className="matchbox-border p-3 bg-white">
-            <h3 className="serif-heading text-xs font-bold text-[#1A2B4C] mb-2 border-b border-black pb-1">
-              Stage 1: Merchant Profile & Default Language
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[10px] font-bold uppercase mb-1">
-                  Merchant Business Name:
-                </label>
-                <input
-                  type="text"
-                  value={bName}
-                  onChange={(e) => setBName(e.target.value)}
-                  className="w-full p-1.5 border border-black font-mono text-xs bg-[#FAF3E0]/30"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase mb-1">
-                  Default Customer NLP Dialect:
-                </label>
-                <select
-                  value={defaultLanguage}
-                  onChange={(e) => onChangeLanguage(e.target.value as any)}
-                  className="w-full p-1.5 border border-black font-mono text-xs bg-[#FAF3E0]"
-                >
-                  <option value="nepglish">Romanized Nepali (Nepglish) — Recommended</option>
-                  <option value="nepali">Nepali (नेपाली)</option>
-                  <option value="english">English</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
           {/* Facebook Messenger */}
           <div className="matchbox-border p-3 bg-white">
             <div className="flex items-center justify-between mb-2 border-b border-black pb-1">
@@ -324,21 +305,52 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                       <span className="opacity-70 text-[9px] block">CONNECTED PAGE:</span>
                       <span className="font-bold">{p.name ?? '—'}</span>
                     </div>
-                    <div>
-                      <span className="opacity-70 text-[9px] block">PAGE ID:</span>
-                      <span className="font-mono">{p.page_id}</span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="opacity-70 text-[9px] block">PAGE ID:</span>
+                        <span className="font-mono">{p.page_id}</span>
+                      </div>
+                      <button
+                        onClick={() => handleFbUnlink(p)}
+                        className="pill bg-[#B8251B] text-white hover:opacity-90 cursor-pointer text-[9px]"
+                      >
+                        DISCONNECT
+                      </button>
                     </div>
                   </div>
-                  <div className="p-2 bg-[#FAF3E0]/40 border border-black text-[10px] space-y-0.5">
+                  <details className="text-[10px]">
+                  <summary className="cursor-pointer opacity-70">Technical details</summary>
+                  <div className="mt-1 p-2 bg-[#FAF3E0]/40 border border-black text-[10px] space-y-0.5">
                     {fbChecks(p).map((c) => (
                       <div key={c.label}>
                         <span className={c.ok ? 'text-emerald-800' : 'text-[#B8251B]'}>{c.ok ? '✓' : '✗'}</span>{' '}
                         <span className="font-bold">{c.label}:</span> {c.detail}
                       </div>
                     ))}
+                    <div>
+                      <span className={p.instagram_verified ? 'text-emerald-800' : 'opacity-60'}>
+                        {p.instagram_verified ? '✓' : '○'}
+                      </span>{' '}
+                      <span className="font-bold">Linked Instagram:</span>{' '}
+                      {p.instagram_verified
+                        ? `${p.linked_instagram_id} (connected to this workspace)`
+                        : p.linked_instagram_id
+                          ? `${p.linked_instagram_id} (not connected here yet)`
+                          : 'none linked to this Page on Meta'}
+                    </div>
                   </div>
+                  </details>
                 </div>
               ))}
+              {!!fbPages?.length && (
+                // Facebook's dialog → "Edit previous settings" to tick more Pages; already-linked ones stay.
+                <a
+                  href={FACEBOOK_LOGIN_URL}
+                  className="pill bg-[#1A2B4C] text-white hover:opacity-90 cursor-pointer text-[9px] inline-block"
+                >
+                  + ADD ANOTHER PAGE
+                </a>
+              )}
             </div>
           </div>
 
@@ -389,9 +401,17 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                     <span className="opacity-70 text-[9px] block">PROFESSIONAL ACCOUNT:</span>
                     <span className="font-bold">{a.username ? `@${a.username}` : '—'}</span>
                   </div>
-                  <div>
-                    <span className="opacity-70 text-[9px] block">INSTAGRAM ACCOUNT ID:</span>
-                    <span className="font-mono">{a.id}</span>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="opacity-70 text-[9px] block">INSTAGRAM ACCOUNT ID:</span>
+                      <span className="font-mono">{a.id}</span>
+                    </div>
+                    <button
+                      onClick={() => handleIgUnlink(a)}
+                      className="pill bg-[#B8251B] text-white hover:opacity-90 cursor-pointer text-[9px]"
+                    >
+                      DISCONNECT
+                    </button>
                   </div>
                   {!a.live && (
                     <div className="col-span-2 text-[10px] text-[#B8251B]">
@@ -449,7 +469,13 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
               )}
               {waAccounts?.length === 0 && (
                 <div className="space-y-2">
-                  <div className="opacity-70">No WhatsApp number is linked to this workspace yet.</div>
+                  <div className="opacity-70">
+                    No WhatsApp number is linked to this workspace yet. <b>Connect WhatsApp</b> below opens Meta's
+                    window: log in, pick your WhatsApp account and number, done.
+                  </div>
+                  <details className="text-[10px]">
+                  <summary className="cursor-pointer opacity-70">Or link a number by its IDs (advanced)</summary>
+                  <div className="space-y-2 pt-2">
                   <ol className="list-decimal pl-4 text-[10px] space-y-1">
                     <li>
                       Open{' '}
@@ -518,8 +544,10 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                     disabled={linking || !linkPhoneId.trim() || !linkWabaId.trim()}
                     className="pill bg-emerald-800 text-white hover:bg-emerald-900 cursor-pointer disabled:opacity-50 text-[9px]"
                   >
-                    {linking ? 'LINKING…' : 'CONNECT WHATSAPP'}
+                    {linking ? 'LINKING…' : 'LINK NUMBER'}
                   </button>
+                  </div>
+                  </details>
                 </div>
               )}
               {waAccounts?.map((a) => (
@@ -529,9 +557,17 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                       <span className="opacity-70 text-[9px] block">DISPLAY PHONE NUMBER:</span>
                       <span className="font-bold">{a.display_phone_number ?? '—'}</span>
                     </div>
-                    <div>
-                      <span className="opacity-70 text-[9px] block">VERIFIED NAME:</span>
-                      <span className="font-bold">{a.verified_name ?? '—'}</span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="opacity-70 text-[9px] block">VERIFIED NAME:</span>
+                        <span className="font-bold">{a.verified_name ?? '—'}</span>
+                      </div>
+                      <button
+                        onClick={() => handleWaUnlink(a)}
+                        className="pill bg-[#B8251B] text-white hover:opacity-90 cursor-pointer text-[9px]"
+                      >
+                        DISCONNECT
+                      </button>
                     </div>
                     <div>
                       <span className="opacity-70 text-[9px] block">PHONE NUMBER ID:</span>
@@ -544,7 +580,9 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                       </span>
                     </div>
                   </div>
-                  <div className="p-2 bg-[#FAF3E0]/40 border border-black text-[10px] space-y-0.5">
+                  <details className="text-[10px]">
+                  <summary className="cursor-pointer opacity-70">Technical details</summary>
+                  <div className="mt-1 p-2 bg-[#FAF3E0]/40 border border-black text-[10px] space-y-0.5">
                     {waChecks(a).map((c) => (
                       <div key={c.label}>
                         <span className={c.ok ? 'text-emerald-800' : 'text-[#B8251B]'}>{c.ok ? '✓' : '✗'}</span>{' '}
@@ -552,66 +590,34 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                       </div>
                     ))}
                   </div>
+                  </details>
                 </div>
               ))}
+              {waAccounts !== null && (
+                <div className="space-y-1">
+                  <button
+                    onClick={handleWaSignup}
+                    disabled={typeof waSignup !== 'object' || waConnecting}
+                    className="pill bg-emerald-800 text-white hover:bg-emerald-900 cursor-pointer disabled:opacity-50 text-[9px]"
+                  >
+                    {waConnecting ? 'CONNECTING…' : waAccounts.length ? '+ ADD ANOTHER NUMBER' : 'CONNECT WHATSAPP'}
+                  </button>
+                  {typeof waSignup === 'string' && <div className="text-[10px] opacity-70">{waSignup}</div>}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Webhook Status & Diagnostics */}
-          <div className="matchbox-border p-3 aged-paper">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-bold text-[10px] uppercase font-serif">
-                Unified Webhook Endpoint & Deduplication Router
-              </span>
-              <button
-                onClick={handleTestPing}
-                disabled={isTestingWebhook}
-                className="pill bg-[#1A1A1A] text-white hover:bg-black cursor-pointer text-[9px]"
-              >
-                {isTestingWebhook ? (
-                  <RefreshCw className="w-3 h-3 animate-spin" />
-                ) : (
-                  'PING WEBHOOKS'
-                )}
-              </button>
-            </div>
-
-            <div className="p-2 bg-white border border-black text-[10px] space-y-1">
-              <div>
-                <span className="font-bold">Callback URL:</span>{' '}
-                <code className="text-[#B8251B]">https://api.socialsync.np/v1/meta/webhook</code>
-              </div>
-              <div>
-                <span className="font-bold">Verify Token:</span>{' '}
-                <code className="text-[#1A2B4C]">{webhookSecret}</code>
-              </div>
-            </div>
-
-            {testResult && (
-              <div className="mt-2 p-2 bg-emerald-100 border border-emerald-700 text-emerald-900 font-bold text-[10px]">
-                {testResult}
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Footer */}
-        <div className="p-3 bg-white border-t-2 border-black flex justify-between items-center shrink-0">
-          <span className="text-[10px] text-[#1A1A1A]/70">
-            Graph API Version: v21.0 • TLS 1.3
-          </span>
+        <div className="p-3 bg-white border-t-2 border-black flex justify-end items-center shrink-0">
           <div className="flex gap-2">
             <button
               onClick={onClose}
               className="px-3 py-1 border border-black hover:bg-[#FAF3E0] cursor-pointer text-xs"
             >
-              Cancel
-            </button>
-            <button
-              onClick={handleSave}
-              className="vermilion-bg text-white font-bold px-4 py-1 border-2 border-black shadow-[2px_2px_0px_black] hover:bg-[#8F1810] cursor-pointer text-xs uppercase"
-            >
-              Save Configuration
+              Close
             </button>
           </div>
         </div>

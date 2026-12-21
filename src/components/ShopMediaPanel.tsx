@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Send, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ImagePlus, Pencil, Send, Trash2 } from 'lucide-react';
 import type { ChatMessage, ConversationThread } from '../types';
 import {
   MEDIA_DRAG_TYPE,
@@ -9,8 +9,8 @@ import {
   replyWindowClosed,
   sendShopMedia,
   updateShopMedia,
-  uploadShopMedia,
 } from '../api';
+import { PhotoTaggerModal } from './PhotoTaggerModal';
 
 interface Props {
   activeThread: ConversationThread | null;
@@ -24,13 +24,17 @@ export const ShopMediaPanel: React.FC<Props> = ({ activeThread, onSent }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [tagging, setTagging] = useState<ShopMedia[] | null>(null); // open tagger: [] = upload new, [m] = edit m
 
   useEffect(() => {
-    listShopMedia()
-      .then(setItems)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
+    const load = () =>
+      listShopMedia()
+        .then(setItems)
+        .catch((e: Error) => setError(e.message))
+        .finally(() => setLoading(false));
+    load();
+    window.addEventListener('shop-media-changed', load); // an upload from the Shop Info window
+    return () => window.removeEventListener('shop-media-changed', load);
   }, []);
 
   const replace = (m: ShopMedia) => setItems((prev) => prev.map((x) => (x.id === m.id ? m : x)));
@@ -47,23 +51,7 @@ export const ShopMediaPanel: React.FC<Props> = ({ activeThread, onSent }) => {
     }
   };
 
-  const onUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    const title =
-      window.prompt('Product name for this photo (the bot uses it when marked sold out):', file.name.replace(/\.[^.]+$/, '')) ?? '';
-    run('upload', async () => {
-      const m = await uploadShopMedia(file, title);
-      setItems((prev) => [m, ...prev]);
-    });
-  };
-
-  const rename = (m: ShopMedia) => {
-    const title = window.prompt('Product name:', m.title ?? '');
-    if (title === null || !title.trim()) return;
-    run(m.id, async () => replace(await updateShopMedia(m.id, { title: title.trim() })));
-  };
+  const vocabulary = [...new Set(items.flatMap((m) => m.tags ?? []))].sort();
 
   const windowClosed = !!activeThread && replyWindowClosed(activeThread.messages);
   const canSend = !!activeThread && activeThread.channel === 'instagram' && !windowClosed;
@@ -73,15 +61,21 @@ export const ShopMediaPanel: React.FC<Props> = ({ activeThread, onSent }) => {
       <div className="flex items-center justify-between border-b-2 border-black pb-1.5 mb-2">
         <h3 className="serif-heading text-base tracking-tight text-[#1A2B4C]">Shop Photos</h3>
         <button
-          onClick={() => fileInput.current?.click()}
-          disabled={busy === 'upload'}
-          className="text-[9px] font-bold font-mono flex items-center gap-1 text-[#B8251B] hover:text-black cursor-pointer disabled:opacity-50"
+          onClick={() => setTagging([])}
+          className="text-[9px] font-bold font-mono flex items-center gap-1 text-[#B8251B] hover:text-black cursor-pointer"
         >
           <ImagePlus className="w-3 h-3" />
-          {busy === 'upload' ? 'UPLOADING…' : 'UPLOAD'}
+          UPLOAD
         </button>
-        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onUpload} />
       </div>
+      {tagging && (
+        <PhotoTaggerModal
+          start={tagging}
+          vocabulary={vocabulary}
+          onSaved={(m, isNew) => (isNew ? setItems((prev) => [m, ...prev]) : replace(m))}
+          onClose={() => setTagging(null)}
+        />
+      )}
 
       {error && <p className="text-[10px] font-mono text-[#B8251B] mb-1.5">{error}</p>}
       {loading && <p className="text-[10px] font-mono text-black/50">Loading…</p>}
@@ -133,13 +127,20 @@ export const ShopMediaPanel: React.FC<Props> = ({ activeThread, onSent }) => {
                 </button>
               )}
             </div>
-            <button
-              title="Rename"
-              onClick={() => rename(m)}
-              className="text-[9px] font-mono truncate px-1 pt-0.5 text-left cursor-pointer hover:underline"
-            >
-              {m.title || 'Add name'}
-            </button>
+            <div className="flex items-center gap-1 px-1 pt-0.5">
+              <span className="text-[9px] font-mono truncate flex-1" title={m.title ?? ''}>{m.title || 'No name'}</span>
+              <button
+                title={m.tags?.length ? `Edit name and tags: ${m.tags.join(', ')}` : 'Add a name and tags'}
+                aria-label="Edit name and tags"
+                onClick={() => setTagging([m])}
+                className="shrink-0 cursor-pointer text-black/60 hover:text-[#B8251B]"
+              >
+                <Pencil className="w-3 h-3" />
+              </button>
+            </div>
+            <p className="text-[8px] font-mono truncate px-1 text-black/50" title={m.tags?.join(', ')}>
+              {m.tags?.length ? m.tags.join(', ') : 'no tags'}
+            </p>
             <div className="flex border-t border-black/30 mt-0.5">
               <button
                 disabled={!canSend || busy === m.id}
