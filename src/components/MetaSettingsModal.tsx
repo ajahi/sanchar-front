@@ -11,7 +11,6 @@ import {
   getWhatsAppAccounts,
   INSTAGRAM_LOGIN_URL,
   InstagramProfile,
-  linkFacebook,
   unlinkFacebook,
   unlinkInstagram,
   unlinkWhatsApp,
@@ -127,10 +126,6 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
   const [fbPages, setFbPages] = useState<FacebookPage[] | null>(null);
   const [fbError, setFbError] = useState<string | null>(null);
   const [fbPinging, setFbPinging] = useState(false);
-  const [fbPageId, setFbPageId] = useState('');
-  const [fbToken, setFbToken] = useState('');
-  const [fbLinking, setFbLinking] = useState(false);
-  const [fbLinkError, setFbLinkError] = useState<string | null>(null);
 
   const loadFacebook = () => {
     setFbPinging(true);
@@ -145,19 +140,6 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
     if (!confirm(`Disconnect "${p.name ?? p.page_id}"? Its messages stop arriving and its chats become read-only until you connect it again.`)) return;
     setFbError(null);
     unlinkFacebook(p.page_id).then(loadFacebook).catch((e) => setFbError(e.message));
-  };
-
-  const handleFbLink = () => {
-    setFbLinking(true);
-    setFbLinkError(null);
-    linkFacebook(fbPageId.trim(), fbToken.trim())
-      .then(() => {
-        setFbPageId('');
-        setFbToken('');
-        loadFacebook();
-      })
-      .catch((e) => setFbLinkError(e.message))
-      .finally(() => setFbLinking(false));
   };
 
   useEffect(() => {
@@ -250,52 +232,16 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
               )}
               {fbPages?.length === 0 && (
                 <div className="space-y-2">
-                  <div className="opacity-70">No Facebook Page is linked to this workspace yet.</div>
+                  <div className="opacity-70">
+                    No Facebook Page is linked to this workspace yet. Log in with Facebook, choose your Page, and
+                    allow access. That is all.
+                  </div>
                   <a
                     href={FACEBOOK_LOGIN_URL}
                     className="pill bg-[#1A2B4C] text-white hover:opacity-90 cursor-pointer text-[9px] inline-block"
                   >
                     CONNECT FACEBOOK
                   </a>
-                  <div className="text-[10px] opacity-70 pt-1">
-                    Or link a Page by hand: paste the Page ID and a <b>Page access token</b> (Graph API Explorer →{' '}
-                    <code>GET /me/accounts</code>; needs <code>pages_messaging</code>,{' '}
-                    <code>pages_manage_metadata</code>).
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label className="block">
-                      <span className="opacity-70 text-[9px] block">PAGE ID:</span>
-                      <input
-                        value={fbPageId}
-                        onChange={(e) => setFbPageId(e.target.value)}
-                        inputMode="numeric"
-                        placeholder="e.g. 620492727822627"
-                        className="w-full p-1 border border-black bg-[#FAF3E0]/30 font-mono text-[10px]"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="opacity-70 text-[9px] block">PAGE ACCESS TOKEN:</span>
-                      <input
-                        type="password"
-                        autoComplete="off"
-                        value={fbToken}
-                        onChange={(e) => setFbToken(e.target.value)}
-                        className="w-full p-1 border border-black bg-[#FAF3E0]/30 font-mono text-[10px]"
-                      />
-                    </label>
-                  </div>
-                  {fbLinkError && (
-                    <div className="p-2 bg-red-100 border border-red-700 text-red-900 text-[10px]">
-                      {fbLinkError}
-                    </div>
-                  )}
-                  <button
-                    onClick={handleFbLink}
-                    disabled={fbLinking || !fbPageId.trim() || !fbToken.trim()}
-                    className="pill bg-emerald-800 text-white hover:bg-emerald-900 cursor-pointer disabled:opacity-50 text-[9px]"
-                  >
-                    {fbLinking ? 'LINKING…' : 'CONNECT FACEBOOK PAGE'}
-                  </button>
                 </div>
               )}
               {fbPages?.map((p) => (

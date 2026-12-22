@@ -352,20 +352,6 @@ export async function getFacebookPages(): Promise<FacebookPage[]> {
   return res.json();
 }
 
-// Channels → Connect: link a Page by its id + a Page access token (never a user token).
-export async function linkFacebook(pageId: string, pageAccessToken: string): Promise<FacebookPage> {
-  const res = await fetch('/api/v1/social-accounts/facebook', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ page_id: pageId, page_access_token: pageAccessToken }),
-  });
-  if (!res.ok) {
-    const detail = (await res.json().catch(() => null))?.detail;
-    throw new Error(typeof detail === 'string' ? detail : 'The Page id must be a number and the token a Page access token.');
-  }
-  return res.json();
-}
-
 // Channels → Disconnect: the Page's chats stay (read-only); connecting it again brings them back.
 export const unlinkFacebook = async (pageId: string): Promise<void> => {
   const res = await fetch(`/api/v1/social-accounts/facebook/${pageId}`, { method: 'DELETE' });
