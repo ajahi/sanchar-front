@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  ArrowRight, Check, Instagram, Clock, Image as ImageIcon, Languages, Mail, Pause, Phone, PhoneCall, Play,
+  ArrowRight, Check, Instagram, Clock, Image as ImageIcon, Languages, Mail, Phone, PhoneCall,
   CalendarDays, UserRound, Workflow, Zap,
 } from 'lucide-react';
 import { SancharLogo } from '../../src/components/SancharLogo';
+import SancharPhone from '../../src/components/SancharPhone';
 
 /** transitions.dev "Accordion expand": one FAQ entry. */
 function Faq({ q, a }: { q: string; a: string }) {
@@ -38,12 +39,6 @@ type Region = 'np' | 'ae';
 const PHONE = '9765944008';
 const EMAIL = 'himaliamit1@gmail.com';
 const SIGNUP = '/login?mode=signup';
-
-const SHOTS = [
-  { src: '/landing/chat-menu.png', alt: 'Instagram chat: the customer writes Menu denuna and the café replies with its menu image', cap: 'Customer asks for the menu. Sanchar sends it as an image.' },
-  { src: '/landing/chat-order.png', alt: 'Instagram chat: the café lists the order with prices and a Rs. 1,320 total, then confirms delivery', cap: 'Sanchar confirms the order with prices and the total.' },
-  { src: '/landing/chat-qr.png', alt: 'Instagram chat: the customer writes qr denuna and the café replies with a payment QR code', cap: 'Customer asks for the QR. Payment code sent instantly.' },
-];
 
 const UAE_CHAT: { me: boolean; text: string }[] = [
   { me: true, text: 'Hi, is the black abaya available in size M? Do you deliver to Dubai Marina?' },
@@ -116,40 +111,6 @@ function MarketToggle({ region, setRegion, long }: { region: Region; setRegion: 
   );
 }
 
-function ChatCarousel() {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [hover, setHover] = useState(false);
-  useEffect(() => {
-    if (paused || hover) return;
-    const t = setInterval(() => setI((n) => (n + 1) % SHOTS.length), 2000);
-    return () => clearInterval(t);
-  }, [paused, hover, i]); // i: a dot click restarts the 2 s count
-  return (
-    <div className="flex w-full max-w-[400px] flex-col gap-3">
-      <div role="group" aria-label="Choose a conversation" className="flex justify-center gap-1">
-        {SHOTS.map((s, n) => (
-          <button key={s.src} type="button" aria-label={`Conversation ${n + 1} of ${SHOTS.length}`} aria-pressed={i === n} onClick={() => setI(n)} className="flex h-11 w-11 cursor-pointer items-center justify-center">
-            <span className={`block h-3 rounded-full border-2 border-[#2A211B] transition-all ${i === n ? 'w-8 bg-[#CC3316]' : 'w-3'}`} />
-          </button>
-        ))}
-      </div>
-      <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className={`relative aspect-[457/640] overflow-hidden ${card}`}>
-        {SHOTS.map((s, n) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={s.src} src={s.src} alt={s.alt} aria-hidden={i !== n} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1300ms] ${i === n ? 'opacity-100' : 'opacity-0'}`} />
-        ))}
-      </div>
-      <div className="flex items-center justify-center gap-3">
-        <p aria-live="polite" className="text-center text-[15px] font-medium">{SHOTS[i].cap}</p>
-        <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Play conversation slideshow' : 'Pause conversation slideshow'} className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#E6D9BF] bg-[#FFFBF2]">
-          {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function UaeChat() {
   return (
     <div className={`w-full max-w-[440px] overflow-hidden ${card}`}>
@@ -203,7 +164,7 @@ export default function LandingPage() {
 
   return (
     <div className="lp min-h-screen overflow-x-clip text-[#2A211B]">
-      {/* HERO: text left, chat carousel right; plain CSS glows (the three.js bubbles made this page slow) */}
+      {/* HERO: text left, phone right (its height follows the window, so the hero stays one screen); plain CSS glows (the three.js bubbles made this page slow) */}
       <section className="relative lg:h-screen lg:max-h-[960px] lg:min-h-[760px]">
         <div aria-hidden className="absolute inset-0" style={{ background: 'radial-gradient(900px 600px at 15% 25%, rgba(255,182,39,.28), transparent 70%), radial-gradient(800px 600px at 85% 10%, rgba(216,27,96,.16), transparent 70%)' }} />
 
@@ -250,7 +211,7 @@ export default function LandingPage() {
               ))}
             </ul>
           </div>
-          <div key={region} className="t-stagger is-auto lg:w-[420px] lg:shrink-0"><div className="t-stagger-line t-stagger-line--1 flex w-full justify-center">{np ? <ChatCarousel /> : <UaeChat />}</div></div>
+          <div key={`chat-${region}`} className="t-stagger is-auto lg:w-[420px] lg:shrink-0 lg:[--phone-screen:clamp(450px,100vh-310px,570px)]"><div className="t-stagger-line t-stagger-line--1 flex w-full justify-center">{np ? <SancharPhone /> : <UaeChat />}</div></div>
         </div>
       </section>
 

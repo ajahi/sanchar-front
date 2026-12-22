@@ -7,7 +7,7 @@ import {
   adminActivateFunnel, adminFunnelFromMd, adminFunnelToMd, adminSaveFunnel, adminTryFunnel, type AdminTenant, type Funnel, type FunnelDraft,
 } from '../../src/api';
 
-const TRIGGERS = ['save_order', 'notify', 'website_post'];
+const TRIGGERS = ['save_order', 'save_enquiry', 'notify', 'website_post'];
 const HOURS_MESSAGE = 'Hami ahile banda chau, {opens} dekhi order lina sakchau.';
 const BLANK: FunnelDraft = {
   key: '', name: '', label: 'order', steps: '', triggers: ['save_order'], checks: [],
