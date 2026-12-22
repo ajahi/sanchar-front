@@ -7,7 +7,7 @@
  *   <SancharPhone />            in the hero's right column (it scales down to a 300px wide column)
  *
  * Change what it says in SCENES. Colours and sizes: SancharPhone.module.css; the
- * chat's height can be set from outside with --phone-screen.
+ * phone's height can be set from outside with --phone-h: it scales as a whole, never squashed.
  */
 import { useEffect, useRef, useState } from "react";
 import css from "./SancharPhone.module.css";

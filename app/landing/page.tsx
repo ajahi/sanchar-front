@@ -164,7 +164,7 @@ export default function LandingPage() {
 
   return (
     <div className="lp min-h-screen overflow-x-clip text-[#2A211B]">
-      {/* HERO: text left, phone right (its height follows the window, so the hero stays one screen); plain CSS glows (the three.js bubbles made this page slow) */}
+      {/* HERO: text left, phone right (it scales with the window height, so the hero stays one screen); plain CSS glows (the three.js bubbles made this page slow) */}
       <section className="relative lg:h-screen lg:max-h-[960px] lg:min-h-[760px]">
         <div aria-hidden className="absolute inset-0" style={{ background: 'radial-gradient(900px 600px at 15% 25%, rgba(255,182,39,.28), transparent 70%), radial-gradient(800px 600px at 85% 10%, rgba(216,27,96,.16), transparent 70%)' }} />
 
@@ -211,7 +211,7 @@ export default function LandingPage() {
               ))}
             </ul>
           </div>
-          <div key={`chat-${region}`} className="t-stagger is-auto lg:w-[420px] lg:shrink-0 lg:[--phone-screen:clamp(450px,100vh-310px,570px)]"><div className="t-stagger-line t-stagger-line--1 flex w-full justify-center">{np ? <SancharPhone /> : <UaeChat />}</div></div>
+          <div key={`chat-${region}`} className="t-stagger is-auto lg:w-[420px] lg:shrink-0 lg:[--phone-h:clamp(530px,100vh-234px,600px)]"><div className="t-stagger-line t-stagger-line--1 flex w-full justify-center">{np ? <SancharPhone /> : <UaeChat />}</div></div>
         </div>
       </section>
 
