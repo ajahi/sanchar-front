@@ -343,7 +343,8 @@ export const connectWhatsApp = ({ FB, configId }: WhatsAppSignup) => {
         config_id: configId,
         response_type: 'code',
         override_default_response_type: true,
-        extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' },
+        // v5 (Meta's current popup): the Business app / QR option is on by default; featureType stays for older sessions.
+        extras: { setup: {}, version: 'v5', featureType: 'whatsapp_business_app_onboarding' },
       },
     ),
   )
