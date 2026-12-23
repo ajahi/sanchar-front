@@ -13,7 +13,7 @@ import { SidebarNav } from './components/SidebarNav';
 import { InboxFeed } from './components/InboxFeed';
 import { RightInspector } from './components/RightInspector';
 import { DashboardModal } from './components/DashboardModal';
-import { MetaSettingsModal } from './components/MetaSettingsModal';
+import { ChannelNotice, MetaSettingsModal, facebookNotice } from './components/MetaSettingsModal';
 import { OrdersModal } from './components/OrdersModal';
 import { PostModal } from './components/PostModal';
 import { KnowledgeModal } from './components/KnowledgeModal';
@@ -38,6 +38,7 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   const [activeTab, setActiveTab] = useState<Tab>('inbox');
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [channelNotice, setChannelNotice] = useState<ChannelNotice | null>(null); // Facebook connect result
   const [isInventoryOpen, setIsInventoryOpen] = useState(false);
   const [isStaffOpen, setIsStaffOpen] = useState(false);
   const [isPostOpen, setIsPostOpen] = useState(false);
@@ -133,7 +134,15 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
 
   // Header tabs clicked on another page (e.g. /dashboard) arrive as /?tab=…; open that view once.
   useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get('tab');
+    const q = new URLSearchParams(window.location.search);
+    const fb = facebookNotice(q); // back from Facebook's consent screen: open Channels and say what happened
+    if (fb) {
+      setChannelNotice(fb);
+      handleTabChange('settings');
+      window.history.replaceState(null, '', '/');
+      return;
+    }
+    const tab = q.get('tab');
     if (tab === 'dashboard' || tab === 'inventory' || tab === 'settings') handleTabChange(tab);
     if (tab) window.history.replaceState(null, '', '/');
     // First load after login: a workspace with no shop info yet starts there (the bot has nothing to answer from);
@@ -371,6 +380,7 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
           setActiveTab('inbox');
         }}
         metaStatus={metaStatus}
+        notice={channelNotice}
       />
 
       <KnowledgeModal

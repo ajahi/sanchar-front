@@ -79,16 +79,40 @@ const fbChecks = (p: FacebookPage) => [
   },
 ];
 
+export type ChannelNotice = { ok: boolean; text: string };
+
+// The backend sends the browser back from Facebook's consent screen with ?fb_connected=N or ?fb_error=code.
+export const facebookNotice = (q: URLSearchParams): ChannelNotice | null => {
+  const n = q.get('fb_connected');
+  if (n) return { ok: true, text: `Facebook connected: ${n} Page${n === '1' ? '' : 's'} linked.` };
+  const e = q.get('fb_error');
+  if (!e) return null;
+  const why: Record<string, string> = {
+    access_denied: 'You cancelled the Facebook connection.',
+    no_pages_linked:
+      "Facebook gave Sanchar no Page for this login. In Facebook's window, tick the Page you want. The account must have " +
+      'full control of that Page itself: a Page that only belongs to a Business portfolio may not be listed.',
+    invalid_session: 'Your Sanchar session ended. Log in again, then click Connect Facebook.',
+    login_required: 'Log in to Sanchar first, then click Connect Facebook.',
+    token_exchange_failed: 'Facebook did not accept the login. Try Connect Facebook again.',
+    invalid_state: 'The connection link expired. Click Connect Facebook again.',
+    invalid_request: 'Facebook sent an incomplete answer. Click Connect Facebook again.',
+  };
+  return { ok: false, text: why[e] ?? `Facebook connection failed (${e}).` };
+};
+
 interface MetaSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   metaStatus: MetaConnectionStatus;
+  notice?: ChannelNotice | null;
 }
 
 export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
   isOpen,
   onClose,
   metaStatus,
+  notice,
 }) => {
   // null = loading. PING = the same live fetch again.
   const [waAccounts, setWaAccounts] = useState<WhatsAppAccount[] | null>(null);
@@ -221,6 +245,16 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
             </div>
 
             <div className="space-y-3 text-[11px]">
+              {notice && (
+                <div
+                  role="status"
+                  className={`p-2 border text-[10px] ${
+                    notice.ok ? 'bg-emerald-100 border-emerald-700 text-emerald-900' : 'bg-red-100 border-red-700 text-red-900'
+                  }`}
+                >
+                  {notice.text}
+                </div>
+              )}
               {fbError && (
                 <div className="p-2 bg-red-100 border border-red-700 text-red-900 text-[10px]">{fbError}</div>
               )}
