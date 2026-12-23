@@ -417,7 +417,9 @@ export const MetaSettingsModal: React.FC<MetaSettingsModalProps> = ({
                 <div className="space-y-2">
                   <div className="opacity-70">
                     No WhatsApp number is linked to this workspace yet. <b>Connect WhatsApp</b> below opens Meta's
-                    window: log in, pick your WhatsApp account and number, done.
+                    window: log in and enter your number. If it is already on the WhatsApp Business app, Meta shows
+                    a QR code: scan it from the app and keep using the app next to Sanchar. Open the app now and then
+                    so the link stays active.
                   </div>
                   <details className="text-[10px]">
                   <summary className="cursor-pointer opacity-70">Or link a number by its IDs (advanced)</summary>

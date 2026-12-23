@@ -323,15 +323,34 @@ export const loadWhatsAppSignup = () =>
     }));
 
 // Call straight from the click handler (the popup opens synchronously inside it).
-export const connectWhatsApp = ({ FB, configId }: WhatsAppSignup) =>
-  new Promise<string>((resolve, reject) =>
+// featureType adds Meta's coexistence step: the business scans a QR code in its WhatsApp Business app, and the app
+// keeps working next to Sanchar. The popup tells us (postMessage) when that happened, so the backend never
+// "registers" such a number.
+export const connectWhatsApp = ({ FB, configId }: WhatsAppSignup) => {
+  let coexistence = false;
+  const onMessage = (e: MessageEvent) => {
+    if (!/(^|\.)facebook\.com$/.test(new URL(e.origin).hostname)) return;
+    try {
+      const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      if (d?.type === 'WA_EMBEDDED_SIGNUP' && String(d.event).includes('BUSINESS_APP')) coexistence = true;
+    } catch { /* not ours */ }
+  };
+  window.addEventListener('message', onMessage);
+  return new Promise<string>((resolve, reject) =>
     FB.login(
       (res: any) => (res.authResponse?.code ? resolve(res.authResponse.code) : reject(new Error('WhatsApp sign-up was closed before it finished.'))),
-      { config_id: configId, response_type: 'code', override_default_response_type: true, extras: { setup: {}, sessionInfoVersion: '3' } },
+      {
+        config_id: configId,
+        response_type: 'code',
+        override_default_response_type: true,
+        extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' },
+      },
     ),
   )
-    .then((code) => sendJson('POST', '/api/v1/social-accounts/whatsapp/signup', { code }))
-    .then((r) => asJson<WhatsAppAccount[]>(r, 'Could not connect WhatsApp'));
+    .then((code) => sendJson('POST', '/api/v1/social-accounts/whatsapp/signup', { code, coexistence }))
+    .then((r) => asJson<WhatsAppAccount[]>(r, 'Could not connect WhatsApp'))
+    .finally(() => window.removeEventListener('message', onMessage));
+};
 
 // ---- Connected Facebook Page(s) (GET /api/v1/social-accounts/facebook) ----
 // Also the Channels PING: live = token works, subscribed_fields has "messages" = Meta delivers webhooks.
