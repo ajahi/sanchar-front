@@ -5,8 +5,8 @@ import {
   ArrowRight, Check, Instagram, Clock, Image as ImageIcon, Languages, Mail, Phone, PhoneCall,
   CalendarDays, UserRound, Workflow, Zap,
 } from 'lucide-react';
-import { SancharLogo } from '../../src/components/SancharLogo';
-import SancharPhone from '../../src/components/SancharPhone';
+import { SancharLogo } from '../../../src/components/SancharLogo';
+import SancharPhone from '../../../src/components/SancharPhone';
 
 /** transitions.dev "Accordion expand": one FAQ entry. */
 function Faq({ q, a }: { q: string; a: string }) {

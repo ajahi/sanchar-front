@@ -5,7 +5,7 @@ import { Phone } from 'lucide-react';
 import { saveOwnerPhone } from '../api';
 import { Modal } from './Modal';
 
-const VALID = /^\+?[0-9][0-9 -]{6,19}$/; // same rule as the backend
+export const VALID = /^\+?[0-9][0-9 -]{6,19}$/; // same rule as the backend
 
 /** Asks a shop owner with no number on file (Instagram sign-ups never give one) for a mobile number. */
 export function PhoneModal({ open, onDone }: { open: boolean; onDone: (saved: boolean) => void }) {

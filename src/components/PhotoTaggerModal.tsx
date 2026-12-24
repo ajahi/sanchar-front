@@ -19,11 +19,11 @@ interface Props {
   onClose: () => void;
 }
 
-const MAX_TAGS = 8; // same cap as the backend (schemas/shop_media.py)
+export const MAX_TAGS = 8; // same cap as the backend (schemas/shop_media.py)
 const MAX_SIDE = 1600;
 
 // Phone photos are often over the 5 MB upload limit: scale down to MAX_SIDE and re-encode as JPEG.
-async function shrink(file: File): Promise<File> {
+export async function shrink(file: File): Promise<File> {
   try {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
@@ -42,7 +42,7 @@ async function shrink(file: File): Promise<File> {
   }
 }
 
-const cleanTag = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim().replace(/^#+/, '').trim().slice(0, 30);
+export const cleanTag = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim().replace(/^#+/, '').trim().slice(0, 30);
 
 // Upload many photos at once, then step through them: photo on the left, name + tags on the right.
 // The AI's tags come pre-selected; the admin removes the wrong ones, adds missing ones and confirms.

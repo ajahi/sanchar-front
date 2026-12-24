@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   adminListFunnels, adminListTenants, adminSetTenantAi, adminSetTenantFunnel, adminSetTenantLimit, adminSetTenantPaid, getMe, logout, type AdminTenant, type Funnel,
-} from '../../src/api';
-import { Loader } from '../../src/components/Loader';
+} from '../../../src/api';
+import { Loader } from '../../../src/components/Loader';
 import { Funnels } from './Funnels';
 
 const ago = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—');

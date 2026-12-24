@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { AlertTriangle, ArrowRight, Instagram, Mail, Phone } from 'lucide-react';
-import { SancharLogo } from '../../src/components/SancharLogo';
-import { Loader } from '../../src/components/Loader';
-import { INSTAGRAM_LOGIN_URL, getMe, login, register, resendVerification } from '../../src/api';
+import { SancharLogo } from '../../../src/components/SancharLogo';
+import { Loader } from '../../../src/components/Loader';
+import { INSTAGRAM_LOGIN_URL, getMe, login, register, resendVerification } from '../../../src/api';
 
 // three.js is split into its own chunk and only loads on this page.
-const BubbleScene = dynamic(() => import('../../src/components/BubbleScene'), { ssr: false });
+const BubbleScene = dynamic(() => import('../../../src/components/BubbleScene'), { ssr: false });
 
 const input =
   'w-full rounded-xl border border-[#E6D9BF] bg-[#FFFBF2] px-4 py-3 text-[15px] text-[#2A211B] placeholder-[#A89A86] focus:border-[#CC3316] focus:outline-none focus:ring-4 focus:ring-[#CC3316]/15';

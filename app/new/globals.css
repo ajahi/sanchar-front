@@ -1,0 +1,149 @@
+@import 'tailwindcss';
+
+/* mini: the sidebar is folded to icons. Wide screens only; <html data-side> is set by the shell. */
+@custom-variant mini {
+  @media (width >= 64rem) {
+    &:where([data-side='mini'] *) { @slot; }
+  }
+}
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Sanchar's own palette: the same values as body.theme-soft in app/(old)/globals.css. */
+:root {
+  color-scheme: light;
+  --bg: #faf3e0;
+  --surface: #fffbf2;
+  --sidebar: rgb(255 251 242 / 0.75);
+  --inset: #faf3e0;
+  --line: #e6d9bf;
+  --ink: #2a211b;
+  --muted: #6b5d4f;
+  --accent: #cc3316;
+  --tint: rgb(204 51 22 / 0.1);
+  --wash: rgb(80 50 20 / 0.04);
+  --good: #11643d;
+  --warn: #92500a;
+  --bad: #b8251b;
+  --grad: linear-gradient(135deg, #cc3316, #d81b60);
+  --soft: 0 1px 2px rgb(80 50 20 / 0.06), 0 10px 30px -14px rgb(80 50 20 / 0.22);
+  /* Gradient shadow: vermilion to the left, raspberry to the right, sunflower underneath. */
+  --lift: -14px 18px 36px -20px rgb(204 51 22 / 0.4), 14px 18px 36px -20px rgb(216 27 96 / 0.38), 0 26px 44px -26px rgb(255 182 39 / 0.6);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #17110d;
+  --surface: #241c18;
+  --sidebar: rgb(36 28 24 / 0.7);
+  --inset: #17110d;
+  --line: #3b2f27;
+  --ink: #faf3e0;
+  --muted: #b9a996;
+  --accent: #ff8a6b;
+  --tint: rgb(255 138 107 / 0.14);
+  --wash: rgb(250 243 224 / 0.05);
+  --good: #5fd39a;
+  --warn: #ffb627;
+  --bad: #ff8f86;
+  --soft: none;
+  --lift: -14px 18px 40px -20px rgb(204 51 22 / 0.55), 14px 18px 40px -20px rgb(216 27 96 / 0.5);
+}
+
+@theme inline {
+  /* The whole type scale. Change sizes here, not in the pages. */
+  --text-xs: 0.8125rem;   /* 13px: labels, timestamps, hints */
+  --text-sm: 0.9375rem;   /* 15px: body, buttons, inputs, tables */
+  --text-base: 1rem;      /* 16px: page intros */
+  --text-lg: 1.1875rem;   /* 19px: card titles */
+  --text-2xl: 1.625rem;   /* 26px: figures */
+  --text-3xl: 2.125rem;   /* 34px: page titles, big figures */
+  --text-4xl: 2.625rem;   /* 42px: headline numbers */
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sidebar: var(--sidebar);
+  --color-inset: var(--inset);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-tint: var(--tint);
+  --color-wash: var(--wash);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-outfit), system-ui, sans-serif;
+  --shadow-lift: var(--lift);
+  --shadow-soft: var(--soft);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 0.55s var(--ease-out) backwards;
+  --animate-pop: pop 0.35s var(--ease-out) backwards;
+}
+
+@layer base {
+  * { border-color: var(--line); scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 35%, transparent) transparent; }
+  body { background: var(--bg); color: var(--ink); }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+  h2, h3 { font-size: var(--text-lg); line-height: 1.35; }
+  small { font-size: var(--text-xs); line-height: 1.4; }
+  button, summary, [role='button'] { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::placeholder { color: var(--muted); opacity: 0.8; }
+}
+
+@layer components {
+  .card { @apply rounded-2xl border bg-surface shadow-soft transition-[border-color,box-shadow] duration-500 hover:shadow-lift; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.08em] text-muted; }
+  .btn { @apply sm:px-5 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border bg-surface px-4 py-2.5 text-sm font-semibold transition duration-300 hover:bg-inset active:scale-[0.97]; }
+  .btn-primary { @apply border-transparent hover:-translate-y-px hover:brightness-105; }
+  .grad, .btn-primary { background-image: var(--grad); color: #fff; box-shadow: 0 8px 20px -10px rgb(216 27 96 / 0.6); }
+  .skeleton { @apply rounded-xl; background: linear-gradient(100deg, var(--tint) 30%, rgb(255 182 39 / 0.28) 50%, var(--tint) 70%) 0 0 / 250% 100%; animation: shimmer 1.6s linear infinite; }
+  .input { @apply w-full rounded-xl border bg-inset px-4 py-2.5 text-sm outline-offset-0 transition duration-300 hover:border-accent/30 focus:border-accent/50 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-tint; }
+  .icon-btn { @apply grid size-11 shrink-0 place-items-center rounded-xl border bg-wash text-muted transition duration-300 hover:bg-tint hover:text-ink active:scale-95; }
+  .pop { @apply fixed inset-auto top-[72px] m-0 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border bg-surface p-2 text-sm text-ink shadow-xl; }
+  .pop:popover-open { animation: pop 0.25s var(--ease-out); }
+}
+
+/* Every page arrives softly: its blocks, and the cards inside its grids, rise one after another. */
+.page > :not(.grid), .page > .grid > * { animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.page > :nth-child(2), .page > .grid > :nth-child(2) { animation-delay: 60ms; }
+.page > :nth-child(3), .page > .grid > :nth-child(3) { animation-delay: 120ms; }
+.page > :nth-child(4), .page > .grid > :nth-child(4) { animation-delay: 180ms; }
+.page > :nth-child(n + 5), .page > .grid > :nth-child(n + 5) { animation-delay: 240ms; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -60% 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+@keyframes drift { 50% { transform: translate(4%, 6%) scale(1.08); } }
+
+/* Switching between light and dark cross-fades. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 350ms; }
+
+/* The kitchen panels are shared with the old dashboard (src/components/KitchenPanel.tsx): dress them in this palette. */
+.kitchen section, .kitchen pre { background: var(--inset); color: var(--ink); border-color: var(--line); }
+.kitchen code { background: var(--surface); }
+.kitchen :is(input:not([type='checkbox']), select) { background: var(--surface); color: var(--ink); border-color: var(--line); border-radius: 0.6rem; padding: 0.45rem 0.7rem; }
+.kitchen [class*='6B5D4F'] { color: var(--muted); }
+.kitchen :is(.text-red-800, [class*='B8251B']) { color: var(--bad); }
+.kitchen .text-emerald-800 { color: var(--good); }
+.kitchen :is(.matchbox-button-primary, .matchbox-button-secondary) { border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); }
+.kitchen .matchbox-button-primary { border-color: transparent; background: var(--grad); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { transition: none !important; animation: none !important; }
+}
+
+/* Printing a conversation ("Save chat"): only the chat, at full length. On screen it scrolls inside itself, so a plain
+   print or screenshot would stop at one screenful. */
+@media print {
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body:has([data-print-chat]) *:not([data-print-chat], [data-print-chat] *, :has([data-print-chat])),
+  [data-print-hide] { display: none !important; }
+  body *:has([data-print-chat]) { display: block !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  [data-print-chat] { display: block !important; }
+  [data-print-scroll] { height: auto !important; overflow: visible !important; }
+  [data-print-scroll] > * { break-inside: avoid; }
+  [data-print-chat] * { animation: none !important; }
+}

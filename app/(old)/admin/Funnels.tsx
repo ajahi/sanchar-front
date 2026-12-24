@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import {
   adminActivateFunnel, adminFunnelFromMd, adminFunnelToMd, adminSaveFunnel, adminTryFunnel, type AdminTenant, type Funnel, type FunnelDraft,
-} from '../../src/api';
+} from '../../../src/api';
 
 const TRIGGERS = ['save_order', 'save_enquiry', 'notify', 'website_post'];
 const HOURS_MESSAGE = 'Hami ahile banda chau, {opens} dekhi order lina sakchau.';

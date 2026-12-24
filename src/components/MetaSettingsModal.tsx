@@ -22,10 +22,10 @@ import {
 } from '../api';
 
 // Tenants share their WhatsApp account with this business (Hachuwa market) as a partner.
-const SANCHAR_PARTNER_BUSINESS_ID = '3977606022464196';
+export const SANCHAR_PARTNER_BUSINESS_ID = '3977606022464196';
 // No business_id in these: Meta opens the business the tenant is logged into (or asks which).
-const META_WA_ACCOUNTS_URL = 'https://business.facebook.com/latest/settings/whatsapp_account';
-const META_WA_MANAGER_NUMBERS_URL = 'https://business.facebook.com/wa/manage/phone-numbers/';
+export const META_WA_ACCOUNTS_URL = 'https://business.facebook.com/latest/settings/whatsapp_account';
+export const META_WA_MANAGER_NUMBERS_URL = 'https://business.facebook.com/wa/manage/phone-numbers/';
 
 const ago = (iso: string) => {
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
@@ -36,7 +36,7 @@ const ago = (iso: string) => {
 };
 
 // The three real checks behind PING: can the number send, will Meta deliver webhooks, did it.
-const waChecks = (a: WhatsAppAccount) => [
+export const waChecks = (a: WhatsAppAccount) => [
   {
     ok: a.status === 'CONNECTED',
     label: 'Number & token',
@@ -58,7 +58,7 @@ const waChecks = (a: WhatsAppAccount) => [
 ];
 
 // Same three checks for a Messenger Page: token works, Meta will deliver "messages", Meta did.
-const fbChecks = (p: FacebookPage) => [
+export const fbChecks = (p: FacebookPage) => [
   {
     ok: p.live,
     label: 'Page & token',

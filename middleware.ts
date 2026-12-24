@@ -18,6 +18,14 @@ export function middleware(req: NextRequest) {
 
   const hasSession = req.cookies.has('ns_session');
   const isLogin = pathname === '/login';
+  // Facebook, Instagram and connectIPS always return to /?…. Someone who left from the new dashboard (cookie set in
+  // src/new/lib.ts) goes back there; everyone else gets the old one, as before.
+  const back = /[?&](fb|ig|payment)[_=]/.exec(search)?.[1];
+  if (pathname === '/' && hasSession && back && req.cookies.has('ns_new')) {
+    const res = NextResponse.redirect(new URL((back === 'payment' ? '/new/dashboard' : '/new/channels') + search, req.url));
+    res.cookies.delete('ns_new');
+    return res;
+  }
   if (pathname === '/dashboard') return NextResponse.redirect(new URL('/?tab=dashboard', req.url)); // old page -> modal
   if (pathname === '/register') return NextResponse.redirect(new URL('/login?mode=signup', req.url));
   if (pathname === '/verify') return NextResponse.next(); // emailed link; works with or without a session

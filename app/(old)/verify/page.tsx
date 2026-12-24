@@ -2,8 +2,8 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Loader } from '../../src/components/Loader';
-import { verifyEmail } from '../../src/api';
+import { Loader } from '../../../src/components/Loader';
+import { verifyEmail } from '../../../src/api';
 
 function Verify() {
   const token = useSearchParams().get('token');

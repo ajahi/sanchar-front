@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { H, LegalPage, UL } from '../../src/components/Legal';
+import { H, LegalPage, UL } from '../../../src/components/Legal';
 
 export const metadata: Metadata = { title: 'Terms of Service · Sanchar' };
 
