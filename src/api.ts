@@ -5,7 +5,7 @@
 // starts failing 401 and the polls fail silently. One watcher on fetch covers all ~60 calls in this file.
 // A 401 alone is not proof: a tenant-less super admin gets 401 from tenant routes with a good session,
 // so /auth/me decides. Dead session -> clear the cookie (else middleware bounces /login back) -> /login.
-const PUBLIC_PAGES = ['/login', '/verify', '/new-theme'];
+const PUBLIC_PAGES = ['/login', '/verify'];
 if (typeof window !== 'undefined' && !(window as { nsFetchWatched?: boolean }).nsFetchWatched) {
   (window as { nsFetchWatched?: boolean }).nsFetchWatched = true;
   const realFetch = window.fetch.bind(window);
@@ -87,31 +87,6 @@ export async function getMyTenant(): Promise<Tenant> {
 export const INSTAGRAM_LOGIN_URL = '/api/v1/social-accounts/instagram/login';
 export const FACEBOOK_LOGIN_URL = '/api/v1/social-accounts/facebook/login';
 
-export interface AiReply {
-  answer: string;
-  confidence: number;
-  intent: string;
-  needsHuman: boolean;
-  humanReason?: string;
-  entities?: Array<{ type: string; value: string }>;
-  sources?: string[];
-}
-
-// ponytail: backend endpoint lands with the LLM layer (M4); until then this 404s.
-export async function askAi(body: {
-  query: string;
-  channel?: string;
-  confidenceThreshold: number;
-}): Promise<AiReply> {
-  const res = await fetch('/api/v1/ai/reply', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error('AI reply failed');
-  return res.json();
-}
-
 // ---- Inbox (real Instagram DMs + WhatsApp messages via the backend webhook) ----
 import type { ChannelType, ChatMessage, ConversationThread } from './types';
 
@@ -148,17 +123,6 @@ interface MessageDto {
 const fmtTime = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-/** "Today", "Yesterday", "Fri, Dec 4", or "Fri, Dec 4, 2025" for another year; '' without a time. */
-export function dayLabel(iso: string | undefined, now = Date.now()): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000);
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  const year = d.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric';
-  return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year });
-}
-
 const toChatMessage = (m: MessageDto): ChatMessage => ({
   id: m.id,
   sender: m.sender_type === 'customer' ? 'customer' : m.sender_type === 'ai' ? 'ai' : 'human',
@@ -177,11 +141,6 @@ export const REPLY_WINDOW_MS = 24 * 60 * 60 * 1000;
 export function customerMessageAgeMs(messages: ChatMessage[], now = Date.now()): number | null {
   const last = [...messages].reverse().find((m) => m.sender === 'customer' && m.createdAt);
   return last ? now - new Date(last.createdAt!).getTime() : null;
-}
-
-export function replyWindowClosed(messages: ChatMessage[], now = Date.now()): boolean {
-  const age = customerMessageAgeMs(messages, now);
-  return age !== null && age > REPLY_WINDOW_MS;
 }
 
 const toThread = (c: ConversationDto): ConversationThread => ({
@@ -604,9 +563,6 @@ export interface ShopMedia {
   campaign_id: string | null; // the campaign this photo is sent with
   sort_order: number;
 }
-
-// dataTransfer type used when a Shop Photos thumbnail is dragged onto the reply box.
-export const MEDIA_DRAG_TYPE = 'application/x-sanchar-media';
 
 export const listShopMedia = () => fetch('/api/v1/shop-media').then((r) => asJson<ShopMedia[]>(r, 'Could not load images'));
 

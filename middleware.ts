@@ -18,18 +18,19 @@ export function middleware(req: NextRequest) {
 
   const hasSession = req.cookies.has('ns_session');
   const isLogin = pathname === '/login';
-  // Facebook, Instagram and connectIPS always return to /?…. Someone who left from the new dashboard (cookie set in
-  // src/new/lib.ts) goes back there; everyone else gets the old one, as before.
+  // Facebook, Instagram and connectIPS always return to /?…: open the page that shows the outcome.
   const back = /[?&](fb|ig|payment)[_=]/.exec(search)?.[1];
-  if (pathname === '/' && hasSession && back && req.cookies.has('ns_new')) {
-    const res = NextResponse.redirect(new URL((back === 'payment' ? '/new/dashboard' : '/new/channels') + search, req.url));
-    res.cookies.delete('ns_new');
+  // ?ig_connected is also how every "Log in with Instagram" ends: only someone who left from Channels (cookie set there) goes back to it.
+  const loggedIn = search.includes('ig_connected=') && !req.cookies.has('ns_channels');
+  if (pathname === '/' && hasSession && back && !loggedIn) {
+    const res = NextResponse.redirect(new URL((back === 'payment' ? '/dashboard' : '/channels') + search, req.url));
+    res.cookies.delete('ns_channels');
     return res;
   }
-  if (pathname === '/dashboard') return NextResponse.redirect(new URL('/?tab=dashboard', req.url)); // old page -> modal
+  if (pathname === '/' && hasSession) return NextResponse.redirect(new URL('/conversations', req.url)); // the dashboard opens on the inbox
+  if (/^\/new(\/|$)/.test(pathname)) return NextResponse.redirect(new URL((pathname.slice(4) || '/') + search, req.url)); // the dashboard lived under /new until Dec 2026
   if (pathname === '/register') return NextResponse.redirect(new URL('/login?mode=signup', req.url));
   if (pathname === '/verify') return NextResponse.next(); // emailed link; works with or without a session
-  if (pathname === '/new-theme') return NextResponse.next(); // public
   if (pathname === '/landing') return NextResponse.redirect(new URL('/', req.url), 308); // the landing page lives at / only (the rewrite below doesn't pass through here)
   if (!hasSession && pathname === '/' && !search) return NextResponse.rewrite(new URL('/landing', req.url)); // logged-out visitors see the landing page at /
   if (pathname === '/privacy' || pathname === '/terms') return NextResponse.next(); // public legal pages: app review needs them without a login

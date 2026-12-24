@@ -1,0 +1,402 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --paper-bg: #FAF3E0;
+    --paper-dark: #F5EBE0;
+    --vermilion: #B8251B;
+    --vermilion-dark: #8F1810;
+    --ochre: #E09A25;
+    --ochre-light: #FCEFD2;
+    --indigo: #1A2B4C;
+    --match-black: #1A1A1A;
+  }
+
+  body {
+    background-color: #FAF3E0;
+    color: #1A1A1A;
+    font-family: 'Space Mono', 'Courier Prime', monospace;
+    background-image: 
+      radial-gradient(#1a2b4c10 1px, transparent 1px),
+      radial-gradient(#b8251b08 1px, #FAF3E0 1px);
+    background-size: 24px 24px, 12px 12px;
+    background-position: 0 0, 6px 6px;
+    margin: 0;
+    min-height: 100vh;
+  }
+}
+
+/* High Density Design Theme Utility Classes */
+.matchbox-border {
+  border: 3px solid #1A1A1A;
+  box-shadow: 5px 5px 0px #1A1A1A;
+}
+
+.matchbox-border-sm {
+  border: 2px solid #1A1A1A;
+  box-shadow: 3px 3px 0px #1A1A1A;
+}
+
+.vermilion-bg {
+  background-color: #B8251B;
+}
+
+.mustard-bg {
+  background-color: #E09A25;
+}
+
+.indigo-text {
+  color: #1A2B4C;
+}
+
+.aged-paper {
+  background-color: #FAF3E0;
+  background-image: radial-gradient(#d1c7b7 0.5px, transparent 0.5px);
+  background-size: 4px 4px;
+}
+
+.serif-heading {
+  font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+  text-transform: uppercase;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+/* In the components layer so Tailwind utilities (lg:hidden, flex…) can override it;
+   unlayered CSS beats every @layer, which made `lg:hidden` on a pill do nothing. */
+@layer components {
+  .pill {
+    border: 2px solid #1A1A1A;
+    padding: 2px 8px;
+    font-weight: bold;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+
+.font-display-blocky {
+  font-family: 'Rozha One', 'Cinzel', Georgia, serif;
+  letter-spacing: 0.08em;
+}
+
+.font-mono-retro {
+  font-family: 'Space Mono', 'Courier Prime', monospace;
+}
+
+/* Authentic Matchbox Offset Hard Shadow */
+.matchbox-card {
+  background-color: #FFFDF9;
+  border: 3px solid #1A1A1A;
+  box-shadow: 5px 5px 0px #1A1A1A;
+}
+
+.matchbox-card-vermilion {
+  background-color: #FFFDF9;
+  border: 3px solid #B8251B;
+  box-shadow: 5px 5px 0px #1A1A1A;
+}
+
+.matchbox-button-primary {
+  background-color: #B8251B;
+  color: #FFFDF9;
+  border: 2px solid #1A1A1A;
+  box-shadow: 3px 3px 0px #1A1A1A;
+  transition: all 0.1s ease-in-out;
+}
+
+.matchbox-button-primary:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #1A1A1A;
+}
+
+.matchbox-button-primary:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #1A1A1A;
+}
+
+.matchbox-button-ochre {
+  background-color: #E09A25;
+  color: #1A1A1A;
+  border: 2px solid #1A1A1A;
+  box-shadow: 3px 3px 0px #1A1A1A;
+  transition: all 0.1s ease-in-out;
+}
+
+.matchbox-button-ochre:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #1A1A1A;
+}
+
+.matchbox-button-ochre:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #1A1A1A;
+}
+
+.matchbox-button-secondary {
+  background-color: #FAF3E0;
+  color: #1A1A1A;
+  border: 2px solid #1A1A1A;
+  box-shadow: 3px 3px 0px #1A1A1A;
+  transition: all 0.1s ease-in-out;
+}
+
+.matchbox-button-secondary:hover {
+  background-color: #F5EBE0;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #1A1A1A;
+}
+
+/* Strikepad friction strip pattern */
+.strikepad-edge {
+  background-color: #4A2E18;
+  background-image: radial-gradient(#1A1A1A 20%, transparent 25%),
+                    radial-gradient(#6B4423 20%, transparent 25%);
+  background-size: 6px 6px;
+  background-position: 0 0, 3px 3px;
+}
+
+/* Lithograph / Woodcut Stamp Border */
+.litho-stamp-border {
+  border: 4px double #1A1A1A;
+  outline: 2px solid #B8251B;
+  outline-offset: -6px;
+}
+
+/* Vintage Halftone dot overlay */
+.halftone-tint {
+  background-image: radial-gradient(rgba(26, 43, 76, 0.08) 15%, transparent 16%);
+  background-size: 4px 4px;
+}
+
+/* ---- transitions.dev snippets (skills/transitions-dev), pasted as shipped: accordion (landing FAQ),
+   texts reveal (landing hero). Each keeps its reduced-motion guard. ---- */
+:root {
+  --acc-expand: 250ms;
+  --acc-collapse: 250ms;
+  --acc-chevron: 250ms;
+  --acc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --stagger-dur: 1300ms;
+  --stagger-distance: 24px;
+  --stagger-stagger: 220ms;
+  --stagger-blur: 6px;
+  --stagger-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Accordion expand */
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--acc-expand) var(--acc-ease);
+}
+.t-acc-panel-inner {
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity var(--acc-collapse) var(--acc-ease),
+    filter var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel-inner {
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    opacity var(--acc-expand) var(--acc-ease),
+    filter var(--acc-expand) var(--acc-ease);
+}
+.t-acc-chevron {
+  display: inline-flex;
+  transform: scaleY(1);
+  transform-origin: center;
+  transition: transform var(--acc-chevron) var(--acc-ease);
+}
+.t-acc-chevron path { vector-effect: non-scaling-stroke; }
+.t-acc[data-open="true"] .t-acc-chevron {
+  transform: scaleY(-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-acc-panel, .t-acc-panel-inner, .t-acc-chevron {
+    transition: none !important;
+  }
+}
+
+/* Texts reveal */
+/* no display:block here: it would beat Tailwind's flex on the hero buttons and checklist */
+.t-stagger-line {
+  opacity: 0;
+  transform: translateY(var(--stagger-distance));
+  filter: blur(var(--stagger-blur));
+  transition:
+    opacity   var(--stagger-dur) var(--stagger-ease),
+    transform var(--stagger-dur) var(--stagger-ease),
+    filter    var(--stagger-dur) var(--stagger-ease);
+  will-change: transform, opacity, filter;
+}
+.t-stagger-line--2 { transition-delay: var(--stagger-stagger); }
+.t-stagger.is-shown .t-stagger-line {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+.t-stagger.is-hiding .t-stagger-line {
+  opacity: 0;
+  transform: translateY(0);
+  filter: blur(0);
+  transition:
+    opacity 200ms ease,
+    transform 0s linear,
+    filter 0s linear;
+  transition-delay: 0s;
+}
+/* Page-load variant: the same reveal as a CSS animation, so it plays on first paint without waiting for
+   JavaScript (the class-toggled version above keeps the hero invisible until the page hydrates). */
+@keyframes t-stagger-in {
+  from { opacity: 0; transform: translateY(var(--stagger-distance)); filter: blur(var(--stagger-blur)); }
+  to   { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.t-stagger.is-auto .t-stagger-line {
+  animation: t-stagger-in var(--stagger-dur) var(--stagger-ease) both;
+}
+.t-stagger.is-auto .t-stagger-line--1 { animation-delay: var(--stagger-stagger); }
+.t-stagger.is-auto .t-stagger-line--2 { animation-delay: calc(2 * var(--stagger-stagger)); }
+.t-stagger.is-auto .t-stagger-line--3 { animation-delay: calc(3 * var(--stagger-stagger)); }
+.t-stagger.is-auto .t-stagger-line--4 { animation-delay: calc(4 * var(--stagger-stagger)); }
+@media (prefers-reduced-motion: reduce) {
+  .t-stagger-line { transition: none !important; }
+  .t-stagger.is-auto .t-stagger-line { animation: none; opacity: 1; transform: none; filter: none; }
+}
+
+/* ---- App-wide cream look: <body class="theme-clean theme-soft"> in app/layout.tsx ----
+   The theme-clean overrides below, fed fixed cream values plus pop colors for actions. */
+body.theme-soft {
+  --t-bg: #FAF3E0;
+  --t-surface: #FFFBF2;
+  --t-text: #2A211B;
+  --t-border: #E6D9BF;
+  --t-accent: #CC3316;
+  --t-accent-bg: linear-gradient(135deg, #CC3316, #D81B60); /* vermilion -> raspberry, white text >= 4.9:1 */
+  --t-pop: #FFB627;                                         /* sunflower, dark text */
+  --t-pop-text: #2A211B;
+  --t-pop-soft: #FFE6A8;                                    /* butter, for large mustard areas */
+  --t-shadow: 0 1px 2px rgb(80 50 20 / .06), 0 10px 30px -14px rgb(80 50 20 / .22);
+  --t-font: 'Josefin Sans', system-ui, sans-serif;
+  --t-size: 15px;
+  --t-radius: 14px;
+}
+.btn-pop, .btn-ig {
+  color: #fff;
+  transition: transform .2s, filter .2s, box-shadow .2s;
+}
+.btn-pop { background: linear-gradient(135deg, #CC3316, #D81B60); box-shadow: 0 8px 20px -10px rgb(216 27 96 / .6); }
+.btn-ig { background: linear-gradient(135deg, #833AB4, #C13584, #D62976); box-shadow: 0 8px 20px -10px rgb(193 53 132 / .6); }
+.btn-pop:hover, .btn-ig:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+/* ---- theme-clean: flat look over the matchbox classes; vars set by .theme-soft ---- */
+.theme-clean {
+  background: var(--t-bg);
+  color: var(--t-text);
+  font-family: var(--t-font);
+  font-size: var(--t-size);
+}
+.theme-clean * { font-family: inherit; }
+.theme-clean .matchbox-border,
+.theme-clean .matchbox-border-sm,
+.theme-clean .matchbox-card,
+.theme-clean .matchbox-card-vermilion {
+  border: 1px solid var(--t-border) !important;
+  box-shadow: var(--t-shadow, none) !important;
+  border-radius: var(--t-radius);
+  background: var(--t-surface);
+  color: var(--t-text);
+}
+.theme-clean .matchbox-button-primary,
+.theme-clean .matchbox-button-ochre {
+  background: var(--t-accent-bg, var(--t-accent)) !important;
+  color: #fff !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  border-radius: var(--t-radius);
+  transform: none !important;
+}
+.theme-clean .matchbox-button-secondary {
+  background: transparent !important;
+  color: var(--t-text) !important;
+  border: 1px solid var(--t-border) !important;
+  box-shadow: none !important;
+  border-radius: var(--t-radius);
+  transform: none !important;
+}
+.theme-clean .aged-paper,
+.theme-clean .halftone-tint,
+.theme-clean .strikepad-edge,
+.theme-clean .litho-stamp-border {
+  background-image: none !important;
+  background-color: var(--t-surface);
+  border-image: none;
+  box-shadow: none !important;
+}
+.theme-clean .serif-heading,
+.theme-clean .font-display-blocky,
+.theme-clean .font-mono-retro {
+  font-family: var(--t-font) !important;
+  text-shadow: none;
+  letter-spacing: normal;
+}
+.theme-clean [class*="shadow-["] { box-shadow: none !important; }
+.theme-clean [class*="border-[#1A1A1A]"],
+.theme-clean [class*="border-[3px]"],
+.theme-clean [class*="border-4"] { border-color: var(--t-border) !important; border-width: 1px !important; }
+.theme-clean [class*="bg-[#FAF3E0]"] { background-color: var(--t-surface) !important; }
+.theme-clean [class*="text-[#1A1A1A]"] { color: var(--t-text) !important; }
+/* simpler look: plain text, no shouty caps/tracking/bold-everything */
+.theme-clean .uppercase { text-transform: none !important; }
+.theme-clean [class*="tracking-"] { letter-spacing: normal !important; }
+.theme-clean .font-black, .theme-clean .font-extrabold, .theme-clean .font-bold { font-weight: 600; }
+.theme-clean [class*="border-b-2"], .theme-clean [class*="border-r-2"], .theme-clean [class*="border-l-2"],
+.theme-clean [class*="border-t-2"], .theme-clean [class*="border-2"] { border-width: 1px !important; border-color: var(--t-border) !important; }
+.theme-clean .border-black { border-color: var(--t-border) !important; }
+/* pops + softer details (all var-driven) */
+.theme-clean .matchbox-button-ochre { background: var(--t-pop, var(--t-accent)) !important; color: var(--t-pop-text, #fff) !important; }
+/* mustard also fills big areas (AI reply bubbles), so it gets the softer butter, not the button pop */
+.theme-clean .mustard-bg,
+.theme-clean [class*="bg-[#E09A25]"] { background: var(--t-pop-soft, var(--t-surface)) !important; color: var(--t-text) !important; }
+.theme-clean button.mustard-bg,
+.theme-clean button[class*="bg-[#E09A25]"] { background: var(--t-pop, var(--t-accent)) !important; color: var(--t-pop-text, #fff) !important; }
+.theme-clean .vermilion-bg,
+.theme-clean [class*="bg-[#B8251B]"] { background: var(--t-accent-bg, var(--t-accent)) !important; }
+.theme-clean :is(.matchbox-button-primary, .matchbox-button-ochre, .matchbox-button-secondary):hover { filter: brightness(1.05); }
+.theme-clean .pill { border: 1px solid var(--t-border); border-radius: 999px; }
+.theme-clean .bg-white { background-color: var(--t-surface); }
+.theme-clean button,
+.theme-clean select,
+.theme-clean textarea,
+.theme-clean input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]) { border-radius: calc(var(--t-radius) * .7); }
+.theme-clean :focus-visible { outline: 2px solid var(--t-accent); outline-offset: 2px; }
+/* Josefin runs small: lift the 8-10px labels to a readable size */
+.theme-clean :is([class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"]) { font-size: 11px !important; }
+
+/* ---- Landing + login type (.lp): Archivo for text, Archivo Black for display ----
+   `body .lp *` outranks `.theme-clean *`, which forces the app font on every element. */
+body .lp, body .lp * { font-family: Archivo, Mukta, system-ui, sans-serif; }
+body .lp .lp-display, body .lp .lp-display * { font-family: 'Archivo Black', Mukta, sans-serif; font-weight: 400; letter-spacing: -0.01em; }
+
+/* Page-load rise for the login and admin pages: the landing hero's texts reveal (rise, blur, fade), one length
+   per element in --rise-dur (1300 to 1500 ms), started --rise-delay late. Unlike .t-stagger-line it sets no will-change
+   and ends on transform: none / filter: none, so it never becomes the containing block of a fixed child (dropdowns,
+   lightboxes). */
+@keyframes t-rise {
+  from { opacity: 0; transform: translateY(var(--stagger-distance)); filter: blur(var(--stagger-blur)); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+.t-rise { animation: t-rise var(--rise-dur, 1300ms) var(--stagger-ease) var(--rise-delay, 0ms) both; }
+@media (prefers-reduced-motion: reduce) {
+  .t-rise { animation: none; }
+}

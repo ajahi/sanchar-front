@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { addOwnerEmail, getMe } from './api';
-import { message } from './new/lib';
+import { message } from './dashboard/lib';
 
 export const WHY = 'You signed up with Instagram, so we have no email for you. Add one to log in without Instagram and to invite staff. It is the same account: both ways open it.';
 
-/** The state behind "Add your email", for the old and the new dashboard's form. onAdded runs once the link was opened. */
+/** The state behind "Add your email". onAdded runs once the link was opened. */
 export function useOwnerEmail(onAdded: () => void) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

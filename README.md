@@ -12,7 +12,6 @@ This repository is the frontend layer of the full Sanchar system and expects a F
 - Dashboard and monitoring views for message volume and open handovers
 - Social account management for Meta connections
 - Staff and tenant management for admins and owners
-- Public demo mode for showcasing the app without a live backend session
 - Docker-ready deployment configuration
 
 ## Tech Stack
@@ -25,8 +24,11 @@ This repository is the frontend layer of the full Sanchar system and expects a F
 
 ## Repository Structure
 
-- `app/` — App Router pages and layout used by the Next.js frontend
-- `src/` — UI logic, API client, mock data, and core components
+- `app/(site)/` — landing, login, email confirmation, legal pages and the platform `/admin`
+- `app/(dashboard)/` — the shop dashboard: `/conversations`, `/dashboard`, `/orders`, `/customers`, `/shop`, `/staff`, `/channels` …
+- `src/dashboard/` — the dashboard's shell and components
+- `src/components/` — logo, loader and pieces used by both
+- `src/api.ts` — client for the backend
 - `public/` — Public static assets
 - `middleware.ts` — authentication and API proxy logic
 - `next.config.ts` — standalone Next.js build configuration
