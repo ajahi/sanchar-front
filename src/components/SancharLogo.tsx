@@ -4,8 +4,6 @@ interface SancharLogoProps {
   className?: string;
   size?: number | string;
   color?: string;
-  /** Class for the flag's arm and plate (the preloader moves them). */
-  flagClassName?: string;
 }
 
 /**
@@ -17,7 +15,6 @@ export const SancharLogo: React.FC<SancharLogoProps> = ({
   className = 'w-16 h-16',
   size,
   color = 'currentColor',
-  flagClassName,
 }) => {
   return (
     <svg
@@ -68,10 +65,8 @@ export const SancharLogo: React.FC<SancharLogoProps> = ({
 
         {/* Mailbox Signal Flag Assembly (Pivot, Arm & Flag Plate) */}
         <circle cx="385" cy="230" r="22" fill={color} stroke="none" />
-        <g className={flagClassName}>
-          <rect x="385" y="218" width="130" height="24" fill={color} stroke="none" />
-          <rect x="465" y="218" width="50" height="70" fill={color} stroke="none" />
-        </g>
+        <rect x="385" y="218" width="130" height="24" fill={color} stroke="none" />
+        <rect x="465" y="218" width="50" height="70" fill={color} stroke="none" />
       </g>
     </svg>
   );
