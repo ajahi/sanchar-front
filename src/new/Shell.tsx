@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import {
   Bot, BotOff, ChevronLeft, LayoutDashboard, LogOut, Megaphone, Menu,
   MessageSquare, Moon, Plug,
-  ShoppingCart, Store, Sun, UserCog, X,
+  Settings, ShoppingCart, Store, Sun, UserCog, X,
 } from 'lucide-react';
 import { getMe, getMyTenant, logout, setKnowledgeAi } from '../api';
 import { SancharLogo } from '../components/SancharLogo';
@@ -26,11 +26,14 @@ const SETUP = [
   ['/new/shop', 'Shop Info', Store],
   ['/new/staff', 'Staff', UserCog],
   ['/new/channels', 'Channels', Plug],
+  ['/new/settings', 'Settings', Settings],
 ] as const;
 const QUICK = [...WORK.slice(0, 3), SETUP[0]]; // bottom bar on phones
 
 type Session = { shop: string; name: string; email: string; canManage: boolean };
-const SessionContext = createContext<Session | null>(null);
+/** The AI on/off button: classes for the button, then for its words. One state, wherever it is shown. */
+type AiSwitch = (look: string, label?: string) => React.ReactNode;
+const SessionContext = createContext<(Session & { aiSwitch: AiSwitch }) | null>(null);
 /** Who is signed in. Pages only render once this is known. */
 export const useSession = () => useContext(SessionContext)!;
 
@@ -106,13 +109,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setSwitching(false);
   }
   /** Shows whether the bot answers, on every page. Only the owner and admins can switch it. */
-  const aiSwitch = (look: string, label: string) => ai !== null && (
+  const aiSwitch: AiSwitch = (look, label = '') => ai !== null && (
     <button role="switch" aria-checked={ai} aria-label="AI chat" disabled={switching || !session?.canManage} onClick={switchAi}
       title={`AI chat is ${ai ? 'on: the bot answers customers. It waits 10 minutes after you reply yourself.' : 'off: you answer every customer yourself.'}${session?.canManage ? '' : ' Only the owner and admins can switch it.'}`}
       className={`group flex shrink-0 items-center text-left text-sm transition duration-300 enabled:hover:bg-wash disabled:cursor-default ${look}`}>
       <span className={`grid size-9 shrink-0 place-items-center rounded-xl transition duration-300 ${ai ? 'bg-[#11643d] text-white' : 'bg-wash text-bad'}`}>{ai ? <Bot size={18} /> : <BotOff size={18} />}</span>
       <span className={`flex-1 font-semibold ${ai ? 'text-good' : 'text-bad'} ${label}`}>AI chat {ai ? 'on' : 'off'}</span>
-      {session?.canManage && <span aria-hidden className={`h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors duration-300 mini:hidden ${ai ? 'bg-[#11643d]' : 'bg-muted/40'} ${switching ? 'animate-pulse' : ''}`}><i className={`block size-4 rounded-full bg-white shadow transition-transform duration-300 ${ai ? 'translate-x-4' : ''}`} /></span>}
+      {session?.canManage && <span aria-hidden className={`h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors duration-300 ${ai ? 'bg-[#11643d]' : 'bg-muted/40'} ${switching ? 'animate-pulse' : ''}`}><i className={`block size-4 rounded-full bg-white shadow transition-transform duration-300 ${ai ? 'translate-x-4' : ''}`} /></span>}
     </button>
   );
 
@@ -132,7 +135,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <span className={`grid size-9 shrink-0 place-items-center rounded-xl transition duration-500 group-hover:scale-105 ${active ? 'grad' : 'bg-wash group-hover:bg-tint'}`}>
           <Icon size={18} />
         </span>
-        <span className="mini:sr-only">{name}{href === '/new/broadcasts' && <small className="block text-xs font-normal text-muted">Coming soon</small>}</span>
+        <span className="mini:sr-only">{name}{(href === '/new/broadcasts' || href === '/new/settings') && <small className="block text-xs font-normal text-muted">Coming soon</small>}</span>
       </Link>
     );
   };
@@ -173,7 +176,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
 
-        {aiSwitch('mx-3 mt-2 gap-3 rounded-2xl px-2.5 py-1', 'mini:sr-only')}
+        {aiSwitch('mx-3 mt-2 gap-3 rounded-2xl px-2.5 py-1 mini:[&>:last-child]:hidden', 'mini:sr-only')}
         <button onClick={toggleTheme} title="Switch between light and dark" className="group mx-3 mt-1 flex shrink-0 items-center gap-3 rounded-2xl px-2.5 py-1 text-left text-sm font-medium text-muted transition duration-300 hover:bg-wash hover:text-ink">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-wash group-hover:bg-tint"><Moon size={18} className="dark:hidden" /><Sun size={18} className="hidden dark:block" /></span>
           <span className="mini:sr-only"><span className="dark:hidden">Dark mode</span><span className="hidden dark:inline">Light mode</span></span>
@@ -196,7 +199,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {aiError && <p role="alert" className="flex shrink-0 items-center gap-3 border-b bg-surface px-4 py-2 text-sm font-semibold text-bad"><span className="flex-1">AI chat was not switched. {aiError}</span><button aria-label="Dismiss" onClick={() => setAiError('')} className="p-1"><X size={16} /></button></p>}
 
         <main className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-          {session ? <SessionContext value={session}>{children}</SessionContext> : error ? <Page><Problem text={error} onRetry={start} /><button className="btn" onClick={signOut}>Sign out</button></Page> : <PageLoading />}
+          {session ? <SessionContext value={{ ...session, aiSwitch }}>{children}</SessionContext> : error ? <Page><Problem text={error} onRetry={start} /><button className="btn" onClick={signOut}>Sign out</button></Page> : <PageLoading />}
         </main>
 
         <nav aria-label="Quick" className="flex shrink-0 border-t bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">

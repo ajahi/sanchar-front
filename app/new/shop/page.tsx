@@ -19,6 +19,7 @@ const CONTROL = 'flex h-11 items-center gap-2 rounded-xl border bg-surface px-3.
 
 /** What the assistant may tell customers, and the switches around it. */
 function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatus: CloseConditions }) {
+  const { aiSwitch } = useSession();
   const [status, setStatus] = useState(initialStatus);
   const [saved, setSaved] = useState(initial.topics);
   const [drafts, setDrafts] = useState(initial.topics);
@@ -78,6 +79,7 @@ function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatu
   return (
     <Page>
       <PageHeader title="Shop Info">
+        {aiSwitch('h-11 gap-2 rounded-xl border bg-surface pl-1 pr-3.5')}
         <button onClick={() => setShow('post')} title="Post a photo to Facebook and Instagram" className={CONTROL}><Megaphone size={17} className="text-accent" />Create post</button>
         <button onClick={() => setShow('close')} title={closed ? `Closed ${untilText(status)}. No orders taken.` : 'Closing for today or a holiday?'} className={`${CONTROL} ${closed ? 'text-bad' : 'text-good'}`}>
           {closed ? <DoorClosed size={17} /> : <DoorOpen size={17} />}Shop {closed ? 'closed' : 'open'}
@@ -91,7 +93,7 @@ function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatu
         <div className="sticky top-0 z-10 flex items-center gap-4 rounded-t-3xl border-b bg-surface px-5 py-3 lg:px-8">
           <div className="min-w-0 flex-1">
             <h2 className="font-bold">What the bot knows</h2>
-            <p className="text-xs text-muted max-sm:hidden">{hasInfo ? 'Write it as you would tell a customer. The bot only knows what is written here.' : 'Add and save some shop info before you switch AI chat on in the menu.'}</p>
+            <p className="text-xs text-muted max-sm:hidden">{hasInfo ? 'Write it as you would tell a customer. The bot only knows what is written here.' : 'Add and save some shop info to switch AI chat on.'}</p>
           </div>
           <span role="status" className={`shrink-0 text-xs ${total > initial.max_chars ? 'font-semibold text-bad' : 'text-muted'}`}>{justSaved && !dirty.length ? <b className="text-good">Saved ✓</b> : `${total.toLocaleString('en-IN')} / ${initial.max_chars.toLocaleString('en-IN')}`}</span>
           <button className="btn btn-primary shrink-0 disabled:cursor-not-allowed disabled:opacity-40" disabled={busy || !dirty.length || total > initial.max_chars} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
