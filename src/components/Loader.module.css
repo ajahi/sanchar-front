@@ -1,0 +1,16 @@
+/* The first frame is the logo exactly as it is. The flag turns on its bolt (385, 230 in the logo's 600x600 box):
+   up, a pause, then down. scaleX lengthens the arm, so the raised flag clears the roof. */
+.flag {
+  transform-origin: 385px 230px;
+  animation: flag 1.8s ease-in-out infinite;
+}
+
+@keyframes flag {
+  0%, 15% { transform: rotate(0deg) scaleX(1); }
+  40%, 65% { transform: rotate(-90deg) scaleX(1.45); }
+  90%, 100% { transform: rotate(0deg) scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flag { animation: none; }
+}

@@ -9,10 +9,10 @@ import {
   Settings, ShoppingCart, Store, Sun, UserCog, Users, X,
 } from 'lucide-react';
 import { getMe, getMyTenant, logout, setKnowledgeAi } from '../api';
+import { Loader } from '../components/Loader';
 import { SancharLogo } from '../components/SancharLogo';
 import { message } from './lib';
 import { PhoneDialog } from './PhoneDialog';
-import { PageLoading } from './Skeletons';
 import { Page, Problem } from './ui';
 
 // Daily work first, then setup; a thin line separates them in the menu. Agents only get the work, and the shop's images.
@@ -203,7 +203,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {aiError && <p role="alert" className="flex shrink-0 items-center gap-3 border-b bg-surface px-4 py-2 text-sm font-semibold text-bad"><span className="flex-1">AI chat was not switched. {aiError}</span><button aria-label="Dismiss" onClick={() => setAiError('')} className="p-1"><X size={16} /></button></p>}
 
         <main className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-          {session ? <SessionContext value={{ ...session, aiSwitch }}>{children}</SessionContext> : error ? <Page><Problem text={error} onRetry={start} /><button className="btn" onClick={signOut}>Log out</button></Page> : <PageLoading />}
+          {session ? <SessionContext value={{ ...session, aiSwitch }}>{children}</SessionContext> : error ? <Page><Problem text={error} onRetry={start} /><button className="btn" onClick={signOut}>Log out</button></Page> : <Loader />}
         </main>
 
         <nav aria-label="Quick" className="flex shrink-0 border-t bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
