@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Globe, Mail, RefreshCw, X } from 'lucide-react';
+import { Check, Globe, Mail, RefreshCw, TriangleAlert, X } from 'lucide-react';
 import {
   connectWhatsApp, FACEBOOK_LOGIN_URL, getFacebookPages, getInstagramProfiles, getWhatsAppAccounts, INSTAGRAM_LOGIN_URL,
   linkWhatsApp, loadWhatsAppSignup, unlinkFacebook, unlinkInstagram, unlinkWhatsApp, type WhatsAppSignup,
 } from '@/src/api';
 import { facebookNotice, fbChecks, META_WA_ACCOUNTS_URL, META_WA_MANAGER_NUMBERS_URL, SANCHAR_PARTNER_BUSINESS_ID, waChecks } from '@/src/dashboard/meta';
 import { ChannelLogo } from '@/src/dashboard/ChannelLogo';
+import { Dialog } from '@/src/dashboard/Dialog';
 import { CHANNEL, message, takeQuery, useLoad } from '@/src/dashboard/lib';
 import { AdminsOnly } from '@/src/dashboard/Shell';
 import { Field, Page, PageHeader, Pill, Problem } from '@/src/dashboard/ui';
@@ -72,11 +73,35 @@ function ChannelCard({ channel, about, fetcher, children }: { channel: ChannelTy
   );
 }
 
+/** Shown before Meta's window, every time: connecting a number that is not on the Business app can cost its chats. */
+function WhatsAppWarning({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
+  const [sure, setSure] = useState(false);
+  return (
+    <Dialog title="Before you connect WhatsApp" onClose={onClose}>
+      <div className="space-y-4">
+        <p role="alert" className="flex gap-3 rounded-xl border-2 border-bad bg-bad/10 p-4 text-base font-bold text-bad">
+          <TriangleAlert size={24} className="shrink-0" />
+          If the WhatsApp account you are about to connect is not a WhatsApp Business account, all its chat history and chat media will be deleted.
+        </p>
+        <label className="flex cursor-pointer items-start gap-3 font-medium">
+          <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#cc3316]" />
+          I understand, and the number I am connecting is on the WhatsApp Business app.
+        </label>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn-primary disabled:cursor-not-allowed disabled:opacity-40" disabled={!sure} onClick={onConfirm}>Continue</button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
 /** Meta's own sign-up window, or (advanced) a number that was already shared with Sanchar. */
 function ConnectWhatsApp({ has, reload }: { has: boolean; reload: () => Promise<void> }) {
   const [signup, setSignup] = useState<WhatsAppSignup | null>(null); // loaded before the click: a popup opened later gets blocked
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [warn, setWarn] = useState(false);
   useEffect(() => { loadWhatsAppSignup().then(setSignup).catch((e) => setError(message(e))); }, []);
   const run = (job: Promise<unknown>) => {
     setBusy(true);
@@ -90,7 +115,8 @@ function ConnectWhatsApp({ has, reload }: { has: boolean; reload: () => Promise<
   }
   const out = { target: '_blank', rel: 'noopener noreferrer', className: 'font-semibold text-accent underline' };
   return <>
-    <button className="btn btn-primary w-full disabled:opacity-50" disabled={!signup || busy} onClick={() => run(connectWhatsApp(signup!))}>{busy ? 'Connecting…' : has ? 'Add another number' : 'Connect WhatsApp'}</button>
+    <button className="btn btn-primary w-full disabled:opacity-50" disabled={!signup || busy} onClick={() => setWarn(true)}>{busy ? 'Connecting…' : has ? 'Add another number' : 'Connect WhatsApp'}</button>
+    {warn && <WhatsAppWarning onClose={() => setWarn(false)} onConfirm={() => { setWarn(false); run(connectWhatsApp(signup!)); }} />}
     {error && <p role="alert" className="text-xs font-semibold text-bad">{error}</p>}
     {!has && <p className="text-xs text-muted">Already on the WhatsApp Business app? Meta shows a QR code: scan it from the app and keep using both.</p>}
     <details className="text-xs text-muted">

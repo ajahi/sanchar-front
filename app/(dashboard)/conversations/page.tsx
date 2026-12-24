@@ -12,9 +12,9 @@ import { Thread } from '@/src/dashboard/Thread';
 import { Avatar, Empty, Pill, SearchInput } from '@/src/dashboard/ui';
 import type { ChannelType, ChatMessage, ConversationThread } from '@/src/types';
 
-const FILTERS = ['All', 'Handover', 'Bot'] as const;
-/** Handover: waiting for a person. Bot: the bot wrote in it. A conversation can be both, or neither. */
-const isIn = (c: ConversationThread, f: (typeof FILTERS)[number]) => (f === 'All' || (f === 'Bot' ? !!c.botReplied : c.status === 'NEEDS_HUMAN'));
+const FILTERS = ['All', 'Handover'] as const;
+/** Handover: waiting for a person. */
+const isIn = (c: ConversationThread, f: (typeof FILTERS)[number]) => f === 'All' || c.status === 'NEEDS_HUMAN';
 
 export default function Conversations() {
   const { canManage } = useSession();
@@ -118,7 +118,7 @@ export default function Conversations() {
                     {c.leadPhone && <span title="Shared a phone number" className="flex shrink-0 items-center gap-1 rounded-md bg-[#11643d] px-1.5 text-xs font-bold text-white"><Phone size={10} />LEAD</span>}
                     {at > 0 && <time dateTime={c.lastMessageAt} className="ml-auto shrink-0 text-xs text-muted">{listLabel(at, now)}</time>}</span>
                   <span className="mt-0.5 flex items-center gap-2 text-muted">
-                    <span className="min-w-0 flex-1 truncate">{c.leadOrder?.items ?? c.leadPhone ?? handleOf(c)}</span>{isIn(c, 'Bot') && <Pill tone="good">Bot</Pill>}{waiting && <Pill tone="bad">Handover</Pill>}</span>
+                    <span className="min-w-0 flex-1 truncate">{c.leadOrder?.items ?? c.leadPhone ?? handleOf(c)}</span>{waiting && <Pill tone="bad">Handover</Pill>}</span>
                 </span>
               </button>
             );
