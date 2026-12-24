@@ -45,6 +45,7 @@ export interface ConversationThread {
   lastMessageTime?: string;
   lastMessageText?: string;
   status: ThreadStatus;
+  botReplied?: boolean; // the bot sent at least one message here
   unreadCount?: number;
   unread?: boolean;
   detectedIntent?: string;

@@ -96,6 +96,7 @@ interface ConversationDto {
   status: string;
   mode: string;
   needs_attention: boolean; // an open handover to a person that nobody has answered yet
+  bot_replied: boolean; // the bot sent at least one message in it
   last_message_at: string | null;
   customer_id: string;
   customer_name: string | null;
@@ -154,6 +155,7 @@ const toThread = (c: ConversationDto): ConversationThread => ({
   lastSeen: c.last_message_at ? fmtTime(c.last_message_at) : '',
   lastMessageAt: c.last_message_at ?? '',
   status: c.needs_attention ? 'NEEDS_HUMAN' : 'AUTO_PILOT',
+  botReplied: c.bot_replied,
   leadPhone: c.lead_phone ?? undefined,
   leadOrder: c.lead_order ?? undefined,
   leadStatus: c.lead_status ?? undefined,

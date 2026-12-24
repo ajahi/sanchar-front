@@ -13,7 +13,8 @@ import { Avatar, Empty, Pill, SearchInput } from '@/src/dashboard/ui';
 import type { ChannelType, ChatMessage, ConversationThread } from '@/src/types';
 
 const FILTERS = ['All', 'Handover', 'Bot'] as const;
-const statusOf = (c: ConversationThread) => (c.status === 'NEEDS_HUMAN' ? 'Handover' : 'Bot');
+/** Handover: waiting for a person. Bot: the bot wrote in it. A conversation can be both, or neither. */
+const isIn = (c: ConversationThread, f: (typeof FILTERS)[number]) => (f === 'All' || (f === 'Bot' ? !!c.botReplied : c.status === 'NEEDS_HUMAN'));
 
 export default function Conversations() {
   const { canManage } = useSession();
@@ -56,7 +57,7 @@ export default function Conversations() {
   const add = (to: string, sent: ChatMessage) => setMessages((m) => ({ ...m, [to]: [...(m[to] ?? []).filter((x) => x.id !== sent.id), sent] }));
 
   const inChannel = (chats ?? []).filter((c) => !channel || c.channel === channel);
-  const shown = inChannel.filter((c) => (filter === 'All' || statusOf(c) === filter)
+  const shown = inChannel.filter((c) => isIn(c, filter)
     && [c.customerName, c.customerHandle, c.leadPhone, c.leadOrder?.items, ...(messages[c.id] ?? []).map((m) => m.text)].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
 
   function loadOlder() {
@@ -98,7 +99,7 @@ export default function Conversations() {
         <div className="flex gap-4 border-b px-5 pt-3 text-sm font-medium">
           {FILTERS.map((f) => (
             <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)} className={`-mb-px border-b-2 pb-2 ${filter === f ? 'border-accent' : 'border-transparent text-muted'}`}>
-              {f} <span className="text-muted">{f === 'All' ? inChannel.length : inChannel.filter((c) => statusOf(c) === f).length}</span>
+              {f} <span className="text-muted">{inChannel.filter((c) => isIn(c, f)).length}</span>
             </button>
           ))}
         </div>
@@ -106,18 +107,18 @@ export default function Conversations() {
         <div className="flex-1 overflow-y-auto">
           {!chats && !offline && <ListLoading />}
           {shown.map((c) => {
-            const status = statusOf(c);
+            const waiting = isIn(c, 'Handover');
             const at = Date.parse(c.lastMessageAt!);
             return (
               <button key={c.id} aria-current={c.id === id ? 'true' : undefined} onClick={() => setPicked(c.id)}
-                className={`flex w-full gap-3 border-b border-l-4 px-4 py-3 text-left text-sm transition duration-300 hover:bg-wash ${status === 'Handover' ? 'border-l-bad' : c.leadPhone ? 'border-l-good' : 'border-l-transparent'} ${c.id === id ? 'bg-tint' : c.leadPhone ? 'bg-good/5' : ''}`}>
+                className={`flex w-full gap-3 border-b border-l-4 px-4 py-3 text-left text-sm transition duration-300 hover:bg-wash ${waiting ? 'border-l-bad' : c.leadPhone ? 'border-l-good' : 'border-l-transparent'} ${c.id === id ? 'bg-tint' : c.leadPhone ? 'bg-good/5' : ''}`}>
                 <span className="relative h-fit"><Avatar name={c.customerName!} /><ChannelLogo channel={c.channel} className="absolute -bottom-1 -right-1 size-5 rounded-full ring-2 ring-surface" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2"><b className="truncate">{c.customerName}<span className="sr-only"> on {CHANNEL[c.channel]}</span></b>
                     {c.leadPhone && <span title="Shared a phone number" className="flex shrink-0 items-center gap-1 rounded-md bg-[#11643d] px-1.5 text-xs font-bold text-white"><Phone size={10} />LEAD</span>}
                     {at > 0 && <time dateTime={c.lastMessageAt} className="ml-auto shrink-0 text-xs text-muted">{listLabel(at, now)}</time>}</span>
                   <span className="mt-0.5 flex items-center gap-2 text-muted">
-                    <span className="min-w-0 flex-1 truncate">{c.leadOrder?.items ?? c.leadPhone ?? handleOf(c)}</span><Pill tone={status === 'Handover' ? 'bad' : 'good'}>{status}</Pill></span>
+                    <span className="min-w-0 flex-1 truncate">{c.leadOrder?.items ?? c.leadPhone ?? handleOf(c)}</span>{isIn(c, 'Bot') && <Pill tone="good">Bot</Pill>}{waiting && <Pill tone="bad">Handover</Pill>}</span>
                 </span>
               </button>
             );
