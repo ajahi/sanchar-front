@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import {
   Bot, BotOff, ChevronLeft, LayoutDashboard, LogOut, Megaphone, Menu,
   MessageSquare, Moon, Plug,
-  Settings, ShoppingCart, Store, Sun, UserCog, X,
+  Settings, ShoppingCart, Store, Sun, UserCog, Users, X,
 } from 'lucide-react';
 import { getMe, getMyTenant, logout, setKnowledgeAi } from '../api';
 import { SancharLogo } from '../components/SancharLogo';
@@ -20,6 +20,7 @@ const WORK = [
   ['/new/dashboard', 'Dashboard', LayoutDashboard],
   ['/new/conversations', 'Conversations', MessageSquare],
   ['/new/orders', 'Orders', ShoppingCart],
+  ['/new/customers', 'Customers', Users],
   ['/new/broadcasts', 'One-way Broadcasts', Megaphone],
 ] as const;
 const SETUP = [
@@ -181,10 +182,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-wash group-hover:bg-tint"><Moon size={18} className="dark:hidden" /><Sun size={18} className="hidden dark:block" /></span>
           <span className="mini:sr-only"><span className="dark:hidden">Dark mode</span><span className="hidden dark:inline">Light mode</span></span>
         </button>
+        <button onClick={signOut} title="Log out" className="group mx-3 mt-1 flex shrink-0 items-center gap-3 rounded-2xl px-2.5 py-1 text-left text-sm font-medium text-muted transition duration-300 hover:bg-wash hover:text-bad">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-wash group-hover:bg-tint"><LogOut size={18} /></span>
+          <span className="mini:sr-only">Log out</span>
+        </button>
         <div title={session?.shop} className="m-3 mt-2 flex items-center gap-3 rounded-2xl border bg-wash p-3 mini:flex-col mini:gap-2 mini:p-2">
           <span className="grad grid size-9 shrink-0 place-items-center rounded-xl text-sm font-bold">{session?.shop[0]}</span>
           <span className="min-w-0 flex-1 text-sm font-semibold mini:sr-only"><span className="block truncate">{session?.shop ?? 'Loading…'}</span><small className="block truncate font-normal text-muted">{session && `${session.name} · ${session.canManage ? 'Admin' : 'Agent'}`}</small></span>
-          <button onClick={signOut} title="Sign out" aria-label="Sign out" className="grid size-9 shrink-0 place-items-center rounded-xl text-muted transition duration-300 hover:bg-tint hover:text-bad"><LogOut size={17} /></button>
         </div>
       </aside>
 
@@ -199,7 +203,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {aiError && <p role="alert" className="flex shrink-0 items-center gap-3 border-b bg-surface px-4 py-2 text-sm font-semibold text-bad"><span className="flex-1">AI chat was not switched. {aiError}</span><button aria-label="Dismiss" onClick={() => setAiError('')} className="p-1"><X size={16} /></button></p>}
 
         <main className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-          {session ? <SessionContext value={{ ...session, aiSwitch }}>{children}</SessionContext> : error ? <Page><Problem text={error} onRetry={start} /><button className="btn" onClick={signOut}>Sign out</button></Page> : <PageLoading />}
+          {session ? <SessionContext value={{ ...session, aiSwitch }}>{children}</SessionContext> : error ? <Page><Problem text={error} onRetry={start} /><button className="btn" onClick={signOut}>Log out</button></Page> : <PageLoading />}
         </main>
 
         <nav aria-label="Quick" className="flex shrink-0 border-t bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
