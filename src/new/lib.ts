@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { LeadOrder, LeadStatus } from '../api';
 import type { ChannelType, ConversationThread } from '../types';
 
 export const CHANNEL: Record<ChannelType, string> = { instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Messenger' };
@@ -6,6 +7,12 @@ export const CHANNELS = Object.keys(CHANNEL) as ChannelType[];
 
 /** @name or number. Messenger customers have neither, only our long internal id: its start is enough to tell two apart. */
 export const handleOf = (c: ConversationThread) => c.customerHandle?.replace(/^([0-9a-f]{8})-[0-9a-f-]{27}$/, 'ID $1') ?? '';
+
+/** The bot saves an order only after the customer said yes to its summary, so an order is a confirmed one unless staff
+ *  cancelled it. Without an order the customer only shared a number. */
+export type OrderState = 'Confirmed' | 'Number shared' | 'Cancelled';
+export const orderState = (order: LeadOrder | null | undefined, status: LeadStatus | undefined): OrderState => (
+  status === 'cancelled' ? 'Cancelled' : order || status === 'confirmed' ? 'Confirmed' : 'Number shared');
 
 /** The reason in words. Meta's refusals arrive as {"error":{"message":"…"}}, passed on as they are by the API. */
 export function message(e: unknown): string {

@@ -52,7 +52,7 @@
 @theme inline {
   /* The whole type scale. Change sizes here, not in the pages. */
   --text-xs: 0.8125rem;   /* 13px: labels, timestamps, hints */
-  --text-sm: 0.9375rem;   /* 15px: body, buttons, inputs, tables */
+  --text-sm: 0.84375rem;  /* 13.5px: body, buttons, inputs, tables */
   --text-base: 1rem;      /* 16px: page intros */
   --text-lg: 1.1875rem;   /* 19px: card titles */
   --text-2xl: 1.625rem;   /* 26px: figures */

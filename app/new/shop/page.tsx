@@ -15,6 +15,7 @@ import { ShopLoading } from '@/src/new/Skeletons';
 import { Page, PageHeader, Problem } from '@/src/new/ui';
 
 const HINT = 'Write the answers the bot should give on this topic. Short lines work best, e.g.\nQ: Do you deliver to Pokhara?  A: Yes, Rs 250, 2-4 days.';
+const PREVIEW = 200; // characters shown of a longer topic until "See more"
 const CONTROL = 'flex h-11 items-center gap-2 rounded-xl border bg-surface px-3.5 text-sm font-semibold transition duration-300 hover:bg-inset active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
 
 /** What the assistant may tell customers, and the switches around it. */
@@ -29,6 +30,7 @@ function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatu
   const [kind, setKind] = useState(Object.keys(initial.suggestions)[0]);
   const [title, setTitle] = useState('');
   const [fresh, setFresh] = useState(''); // topic just added: its box gets the cursor
+  const [opened, setOpened] = useState<string[]>([]); // long topics shown in full
   const [justSaved, setJustSaved] = useState(false);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
@@ -66,6 +68,11 @@ function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatu
     setDrafts(drafts.map((d) => (d.id === id ? { ...d, ...patch } : d)));
     setJustSaved(false);
   }
+  function toggle(id: string, topic: Element) {
+    if (!opened.includes(id)) return setOpened([...opened, id]);
+    setOpened(opened.filter((x) => x !== id));
+    requestAnimationFrame(() => topic.scrollIntoView({ block: 'center' })); // a long text just vanished above the button
+  }
   // One topic at a time: if one fails, the others are saved and it stays marked as unsaved.
   const save = () => run(async () => {
     for (const d of dirty) {
@@ -100,16 +107,21 @@ function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatu
         </div>
 
         <div className="divide-y px-5 lg:px-8">
-          {drafts.map((t) => (
-            <div key={t.id} className="group py-5">
+          {drafts.map((t) => {
+            const long = t.content.length > PREVIEW;
+            const short = long && !opened.includes(t.id);
+            return (
+            <div key={t.id} data-topic className="group py-5">
               <div className="flex items-center gap-2">
                 <input aria-label="Topic title" maxLength={255} className="-mx-2 min-w-0 flex-1 rounded-lg bg-transparent px-2 py-1 font-display text-lg font-semibold transition hover:bg-inset focus:bg-inset focus:outline-none focus:ring-2 focus:ring-accent/40" value={t.title} onChange={(e) => edit(t.id, { title: e.target.value })} />
                 <button aria-label={`Delete topic ${t.title}`} title="Delete topic" className="rounded-lg p-2 text-muted transition hover:bg-tint hover:text-bad" onClick={() => remove(t)}><Trash2 size={16} /></button>
               </div>
-              <textarea autoFocus={t.id === fresh} aria-label={`Answers for ${t.title}`} className="-mx-2 mt-1 block w-[calc(100%+1rem)] resize-none field-sizing-content rounded-lg bg-transparent px-2 py-1.5 text-base leading-relaxed transition placeholder:text-muted/70 hover:bg-inset focus:bg-inset focus:outline-none focus:ring-2 focus:ring-accent/40"
-                placeholder={t.hint || HINT} rows={Math.max(2, t.content.split('\n').length)} value={t.content} onChange={(e) => edit(t.id, { content: e.target.value })} />
+              {short ? <p title="Click to see and edit all of it" onClick={() => setOpened([...opened, t.id])} className="mt-1 line-clamp-4 cursor-pointer whitespace-pre-line break-words py-1.5 text-base leading-relaxed">{Array.from(t.content).slice(0, PREVIEW).join('').trimEnd()}…</p> : <textarea autoFocus={t.id === fresh} aria-label={`Answers for ${t.title}`} className="-mx-2 mt-1 block w-[calc(100%+1rem)] resize-none field-sizing-content rounded-lg bg-transparent px-2 py-1.5 text-base leading-relaxed transition placeholder:text-muted/70 hover:bg-inset focus:bg-inset focus:outline-none focus:ring-2 focus:ring-accent/40"
+                placeholder={t.hint || HINT} rows={Math.max(2, t.content.split('\n').length)} value={t.content} onChange={(e) => { edit(t.id, { content: e.target.value }); if (!opened.includes(t.id)) setOpened([...opened, t.id]); /* never fold it mid-typing */ }} />}
+              {long && <button aria-expanded={!short} aria-label={`See ${short ? 'more' : 'less'} of ${t.title}`} onClick={(e) => toggle(t.id, e.currentTarget.closest('[data-topic]')!)} className="mt-1 text-sm font-semibold text-accent hover:underline">{short ? 'See more' : 'See less'}</button>}
             </div>
-          ))}
+            );
+          })}
           {!drafts.length && <p className="py-8 text-sm text-muted">Nothing written yet. Pick a topic below to start.</p>}
 
           <div className="space-y-3 py-5">

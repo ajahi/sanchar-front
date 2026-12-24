@@ -7,7 +7,7 @@ import { getDashboard, getUsage, listConversations, listLeads, type Dashboard as
 import { goPay, PLANS, RETURNED } from '@/src/components/UsageBar';
 import { ChannelLogo } from '@/src/new/ChannelLogo';
 import { listLabel } from '@/src/new/dates';
-import { CHANNEL, CHANNELS, comeBackHere, handleOf, message, takeQuery, useLoad } from '@/src/new/lib';
+import { CHANNEL, CHANNELS, comeBackHere, handleOf, message, orderState, takeQuery, useLoad } from '@/src/new/lib';
 import { useSession } from '@/src/new/Shell';
 import { Cards } from '@/src/new/Skeletons';
 import { Avatar, Page, PageHeader, Pill, Problem, Tabs } from '@/src/new/ui';
@@ -15,6 +15,11 @@ import { Avatar, Page, PageHeader, Pill, Problem, Tabs } from '@/src/new/ui';
 const RANGES = [{ label: '7 days', days: 7 }, { label: '2 weeks', days: 14 }, { label: '1 month', days: 30 }];
 const TILE = 'size-8 shrink-0 rounded-lg';
 const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
+
+const day = (at: string | number) => new Date(at).toLocaleDateString('en', { timeZone: 'Asia/Kathmandu' });
+/** ponytail: goes by the last change, all the API gives; a day-accurate count needs its created date. */
+const ordersToday = () => Promise.all([listLeads('new'), listLeads('confirmed')])
+  .then((all) => all.flat().filter((l) => orderState(l.order, l.status) === 'Confirmed' && day(l.updated_at) === day(Date.now())).length);
 
 function Segment({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -86,7 +91,7 @@ export default function Dashboard() {
   const [figures, setFigures] = useState<Figures | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const { data: orders } = useLoad(() => listLeads('new'));
+  const { data: orders } = useLoad(ordersToday);
   const { data: chats } = useLoad(listConversations);
   const [note, setNote] = useState('');
 
@@ -117,7 +122,7 @@ export default function Dashboard() {
           </Segment>
           <Segment title="Right now">
             <Row icon={<span className={`${TILE} grid place-items-center bg-[#cc3316] text-white`}><UserRound size={16} /></span>} label="Waiting for a person" value={chats ? waiting.length : '–'} />
-            <Row icon={<span className={`${TILE} grid place-items-center bg-[#92500a] text-white`}><ShoppingCart size={16} /></span>} label="Orders to confirm" value={!orders ? '–' : orders.length >= 200 ? '200+' : orders.length} />
+            <Row icon={<span className={`${TILE} grid place-items-center bg-[#92500a] text-white`}><ShoppingCart size={16} /></span>} label="Orders today" value={orders ?? '–'} />
             <Row icon={<span className={`${TILE} grid place-items-center bg-[#11643d] text-white`}><MessagesSquare size={16} /></span>} label="Open conversations" value={chats?.length ?? '–'} />
           </Segment>
           <Plan note={note} setNote={setNote} />

@@ -3,17 +3,16 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Bot, Clock, FileDown, ImagePlus, Megaphone, Paperclip, Send, ShoppingCart, UserCheck } from 'lucide-react';
-import { customerMessageAgeMs, listShopMedia, REPLY_WINDOW_MS, type LeadStatus } from '../api';
+import { customerMessageAgeMs, listShopMedia, REPLY_WINDOW_MS } from '../api';
 import type { ChatMessage, ConversationThread } from '../types';
 import { ChannelLogo } from './ChannelLogo';
 import { Dialog } from './Dialog';
 import { dayLabel, timeLabel } from './dates';
-import { CHANNEL, handleOf, message, useLoad } from './lib';
+import { CHANNEL, handleOf, message, orderState, useLoad } from './lib';
 import { MessagesLoading } from './Skeletons';
 import { Avatar, Problem } from './ui';
 
 const HOUR = 3_600_000;
-export const STATUS: Record<LeadStatus, string> = { new: 'To confirm', confirmed: 'Confirmed', cancelled: 'Cancelled' };
 
 /** The browser's print dialog, then "Save as PDF": the whole conversation as one file (print styles in globals.css). */
 function savePdf(name: string) {
@@ -128,7 +127,7 @@ export function Thread({ chat, messages, error, now, open, onBack, onRetry, onSe
 
       {(chat.leadOrder || chat.adTitle) && (
         <div data-print-hide className="flex flex-wrap gap-x-6 gap-y-1 border-b bg-inset px-5 py-2 text-xs text-muted">
-          {chat.leadOrder && <Link href="/new/orders" title="Open orders" className="flex min-w-0 items-center gap-1.5 hover:text-ink"><ShoppingCart size={13} className="shrink-0 text-accent" /><span className="line-clamp-2"><b className="text-ink">{chat.leadOrder.items}</b> · {chat.leadOrder.address} · {STATUS[chat.leadStatus ?? 'new']}</span></Link>}
+          {chat.leadOrder && <Link href="/new/orders" title="Open orders" className="flex min-w-0 items-center gap-1.5 hover:text-ink"><ShoppingCart size={13} className="shrink-0 text-accent" /><span className="line-clamp-2"><b className="text-ink">{chat.leadOrder.items}</b> · {chat.leadOrder.address} · {orderState(chat.leadOrder, chat.leadStatus)}</span></Link>}
           {chat.adTitle && <span title={chat.adCode && `Reference code: ${chat.adCode}`} className="flex min-w-0 items-center gap-1.5"><Megaphone size={13} className="shrink-0 text-accent" /><span className="truncate">From {chat.adKind === 'ref' ? 'link' : 'ad'}: {chat.adTitle}{chat.campaignName && ` · ${chat.campaignName}`}</span></span>}
         </div>
       )}

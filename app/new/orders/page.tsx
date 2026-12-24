@@ -8,22 +8,23 @@ import { JsonPostBar, KitchenOrder, KitchenSettingsBar, SentBadge } from '@/src/
 import { ChannelLogo } from '@/src/new/ChannelLogo';
 import { listLabel } from '@/src/new/dates';
 import { Dialog } from '@/src/new/Dialog';
-import { CHANNEL, message, useLoad } from '@/src/new/lib';
+import { CHANNEL, message, orderState, useLoad, type OrderState } from '@/src/new/lib';
 import { useSession } from '@/src/new/Shell';
 import { Rows } from '@/src/new/Skeletons';
-import { STATUS } from '@/src/new/Thread';
 import { Avatar, Empty, Page, PageHeader, Pill, Problem, SearchInput, Stat, Tabs } from '@/src/new/ui';
 
-const STATUSES = Object.keys(STATUS) as LeadStatus[];
-const TONE = { new: 'warn', confirmed: 'good', cancelled: 'bad' } as const;
+const STATUSES: LeadStatus[] = ['new', 'confirmed', 'cancelled'];
+const STATES: OrderState[] = ['Confirmed', 'Number shared', 'Cancelled'];
+const TONE = { Confirmed: 'good', 'Number shared': 'warn', Cancelled: 'bad' } as const;
+const stateOf = (l: Lead) => orderState(l.order, l.status);
 const LISTED = 200; // the API lists at most this many of one status
 
-/** The bot collects the order; staff call the customer, then mark it confirmed or cancelled. */
+/** The customer confirms the order with the bot, in the chat. Staff only step in to cancel one. */
 export default function Orders() {
   const { canManage } = useSession();
   // One call per status, so a long history of confirmed orders never pushes new ones off the list.
-  const { data: leads, setData: setLeads, error, load } = useLoad(() => Promise.all(STATUSES.map((s) => listLeads(s))).then((all) => all.flat()));
-  const [tab, setTab] = useState(STATUS.new);
+  const { data: leads, setData: setLeads, error, load } = useLoad(() => Promise.all(STATUSES.map((s) => listLeads(s))).then((all) => all.flat().sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))));
+  const [tab, setTab] = useState<string>('Confirmed');
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState('');
   const [failed, setFailed] = useState('');
@@ -35,11 +36,13 @@ export default function Orders() {
   useEffect(() => { getKitchen().then(setKitchen).catch(() => undefined); }, []);
   useEffect(() => { if (kitchen?.configured) getKitchenCatalog().then(setCatalog).catch(() => setCatalog(null)); }, [kitchen?.configured, kitchen?.synced_at]);
 
-  const count = (s: LeadStatus) => {
-    const n = leads?.filter((l) => l.status === s).length ?? 0;
-    return n >= LISTED ? `${LISTED}+` : n;
+  const count = (s: OrderState) => {
+    const n = leads?.filter((l) => stateOf(l) === s).length ?? 0;
+    // The API lists orders before bare numbers, so a full list of new ones cuts off numbers first.
+    const cut = n >= LISTED || (s === 'Number shared' && leads!.filter((l) => l.status === 'new').length >= LISTED);
+    return cut ? `${n}+` : n;
   };
-  const shown = (leads ?? []).filter((l) => (tab === 'All' || STATUS[l.status] === tab)
+  const shown = (leads ?? []).filter((l) => (tab === 'All' || stateOf(l) === tab)
     && [l.order?.name, l.customer_name, l.phone, l.order?.items, l.order?.address].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
 
   async function mark(lead: Lead, status: LeadStatus) {
@@ -54,16 +57,16 @@ export default function Orders() {
 
   return (
     <Page>
-      <PageHeader title="Orders" sub="Sanchar takes the order. Call the customer, then confirm or cancel it.">
+      <PageHeader title="Orders" sub="The customer confirms the order with the bot, and it appears here.">
         {canManage && <button className="btn" onClick={() => setSettings(true)}><Settings size={15} />Order settings</button>}
       </PageHeader>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label="To confirm" value={leads ? count('new') : '–'} note="waiting for your call" icon={Inbox} />
-        <Stat label="Confirmed" value={leads ? count('confirmed') : '–'} icon={CircleCheck} />
-        <Stat label="Cancelled" value={leads ? count('cancelled') : '–'} icon={XCircle} />
+        <Stat label="Confirmed" value={leads ? count('Confirmed') : '–'} note="by the customer, in the chat" icon={CircleCheck} />
+        <Stat label="Number shared" value={leads ? count('Number shared') : '–'} note="no order yet" icon={Phone} />
+        <Stat label="Cancelled" value={leads ? count('Cancelled') : '–'} icon={XCircle} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs tabs={[...STATUSES.map((s) => ({ label: STATUS[s], count: leads ? count(s) : undefined })), { label: 'All' }]} value={tab} onChange={setTab} />
+        <Tabs tabs={[...STATES.map((s) => ({ label: s, count: leads ? count(s) : undefined })), { label: 'All' }]} value={tab} onChange={setTab} />
         <div className="w-full sm:w-80"><SearchInput placeholder="Customer, number, item..." value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </div>
       {failed && <Problem text={failed} />}
@@ -86,19 +89,17 @@ export default function Orders() {
                   {l.kitchen && <div className="kitchen"><SentBadge sent={l.kitchen} /></div>}
                   {!l.kitchen && l.kitchen_error && <p className="text-xs text-bad">Did not reach the kitchen: {l.kitchen_error}</p>}
                 </div>
-                {tab === 'All' && <Pill tone={TONE[l.status]}>{STATUS[l.status]}</Pill>}
+                {tab === 'All' && <Pill tone={TONE[stateOf(l)]}>{stateOf(l)}</Pill>}
                 <div className="flex flex-wrap gap-2">
-                  {l.status === 'new' ? <>
-                    <button className="btn btn-primary disabled:opacity-50" disabled={busy === l.id} onClick={() => mark(l, 'confirmed')}>Confirm</button>
-                    <button className="btn disabled:opacity-50" disabled={busy === l.id} onClick={() => mark(l, 'cancelled')}>Cancel</button>
-                  </> : <button className="btn disabled:opacity-50" disabled={busy === l.id} onClick={() => mark(l, 'new')}>Back to confirm</button>}
-                  {l.order && !l.kitchen && catalog && <button className="btn" onClick={() => setSending(l)}>Kitchen</button>}
+                  {stateOf(l) === 'Confirmed' && <button className="btn disabled:opacity-50" disabled={busy === l.id} onClick={() => mark(l, 'cancelled')}>Cancel order</button>}
+                  {l.status === 'cancelled' && <button className="btn disabled:opacity-50" disabled={busy === l.id} onClick={() => mark(l, l.order ? 'confirmed' : 'new')}>Restore</button>}
+                  {l.order && l.status !== 'cancelled' && !l.kitchen && catalog && <button className="btn" onClick={() => setSending(l)}>Kitchen</button>}
                   {l.conversation_id && <Link href={`/new/conversations?id=${l.conversation_id}`} title="Open the conversation" aria-label={`Open the conversation with ${name}`} className="icon-btn"><MessageSquare size={17} /></Link>}
                 </div>
               </li>
             );
           })}
-          {!shown.length && <li><Empty icon={Inbox} title="Nothing here">{q ? 'Try another search.' : 'Orders appear here as Sanchar takes them.'}</Empty></li>}
+          {!shown.length && <li><Empty icon={Inbox} title="Nothing here">{q ? 'Try another search.' : 'Orders appear here once a customer confirms with the bot.'}</Empty></li>}
         </ul>
       )}
 
