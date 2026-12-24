@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { 
   ConversationThread, 
   MetaConnectionStatus, 
@@ -18,6 +18,7 @@ import { OrdersModal } from './components/OrdersModal';
 import { PostModal } from './components/PostModal';
 import { KnowledgeModal } from './components/KnowledgeModal';
 import { StaffModal } from './components/StaffModal';
+import { OwnerEmailModal } from './components/OwnerEmailForm';
 import { PhoneModal } from './components/PhoneModal';
 import { Footer } from './components/Footer';
 
@@ -44,6 +45,9 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   const [isPostOpen, setIsPostOpen] = useState(false);
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [canManage, setCanManage] = useState(false); // owner/admin; agents get a locked-down UI (backend enforces it too)
+  const [needsEmail, setNeedsEmail] = useState(false); // an Instagram owner we have no email for
+  const [emailLater, setEmailLater] = useState(false);
+  const emailAdded = useCallback(() => setNeedsEmail(false), []);
   const [askPhone, setAskPhone] = useState(false); // owner/admin with no mobile number on file (every Instagram sign-up)
 
   // Filters
@@ -53,6 +57,7 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
   const handleSignOut = async () => {
     sessionStorage.removeItem('ns_dashboard_seen'); // next login shows the dashboard again
     sessionStorage.removeItem('phone-later'); // and asks for a missing mobile number again
+    sessionStorage.removeItem('email-later');
     await logout();
     window.location.assign('/login');
   };
@@ -68,6 +73,8 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
         setCanManage(manages);
         // "Later" holds for this browser session only: the next login asks again until a number is saved.
         setAskPhone(manages && !t.owner_phone && !sessionStorage.getItem('phone-later'));
+        setNeedsEmail(me.needs_email);
+        setEmailLater(!!sessionStorage.getItem('email-later'));
         setCurrentUser({ id: t.id, email: me.email, businessName: t.name, ownerName: me.name });
       })
       // Clear the cookie too, or middleware bounces /login straight back here (reload loop).
@@ -391,12 +398,20 @@ export default function App({ publicMode = false }: { publicMode?: boolean }) {
         }}
       />
 
-      <StaffModal open={isStaffOpen} onClose={() => setIsStaffOpen(false)} />
+      <StaffModal open={isStaffOpen} onClose={() => setIsStaffOpen(false)} needsEmail={needsEmail} onEmailAdded={emailAdded} />
       <PhoneModal
         open={askPhone}
         onDone={(saved) => {
           if (!saved) sessionStorage.setItem('phone-later', '1');
           setAskPhone(false);
+        }}
+      />
+      <OwnerEmailModal
+        open={needsEmail && !emailLater && !askPhone}
+        onAdded={emailAdded}
+        onLater={() => {
+          sessionStorage.setItem('email-later', '1');
+          setEmailLater(true);
         }}
       />
 

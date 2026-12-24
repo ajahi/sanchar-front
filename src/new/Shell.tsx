@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   Bot, BotOff, ChevronLeft, LayoutDashboard, LogOut, Megaphone, Menu,
   MessageSquare, Moon, Plug,
@@ -11,7 +11,9 @@ import {
 import { getMe, getMyTenant, logout, setKnowledgeAi } from '../api';
 import { Loader } from '../components/Loader';
 import { SancharLogo } from '../components/SancharLogo';
+import { Dialog } from './Dialog';
 import { message } from './lib';
+import { OwnerEmailForm } from './OwnerEmailForm';
 import { PhoneDialog } from './PhoneDialog';
 import { Page, Problem } from './ui';
 
@@ -31,10 +33,11 @@ const SETUP = [
 ] as const;
 const QUICK = [...WORK.slice(0, 3), SETUP[0]]; // bottom bar on phones
 
-type Session = { shop: string; name: string; email: string; canManage: boolean };
+/** needsEmail: an owner who signed up with Instagram and has not added an email yet. */
+type Session = { shop: string; name: string; email: string; canManage: boolean; needsEmail: boolean };
 /** The AI on/off button: classes for the button, then for its words. One state, wherever it is shown. */
 type AiSwitch = (look: string, label?: string) => React.ReactNode;
-const SessionContext = createContext<(Session & { aiSwitch: AiSwitch }) | null>(null);
+const SessionContext = createContext<(Session & { aiSwitch: AiSwitch; emailAdded: () => void }) | null>(null);
 /** Who is signed in. Pages only render once this is known. */
 export const useSession = () => useContext(SessionContext)!;
 
@@ -46,6 +49,7 @@ export function AdminsOnly({ children }: { children: React.ReactNode }) {
 async function signOut() {
   sessionStorage.removeItem('ns_dashboard_seen'); // the old dashboard's "greet me once"
   sessionStorage.removeItem('phone-later');
+  sessionStorage.removeItem('email-later');
   await logout().catch(() => undefined);
   window.location.assign('/login');
 }
@@ -69,6 +73,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false); // mobile: drawer
   const [session, setSession] = useState<Session | null>(null);
   const [askPhone, setAskPhone] = useState(false);
+  const [emailLater, setEmailLater] = useState(false);
+  const emailAdded = useCallback(() => setSession((s) => s && { ...s, needsEmail: false }), []);
   const [error, setError] = useState('');
   const [ai, setAi] = useState<boolean | null>(null); // null = not known yet
   const [switching, setSwitching] = useState(false);
@@ -80,7 +86,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setError('');
     Promise.all([getMyTenant(), getMe()]).then(([tenant, me]) => {
       const canManage = me.roles.some((r) => r === 'owner' || r === 'admin');
-      setSession({ shop: tenant.name, name: me.name, email: me.email, canManage });
+      setSession({ shop: tenant.name, name: me.name, email: me.email, canManage, needsEmail: me.needs_email });
+      setEmailLater(!!sessionStorage.getItem('email-later'));
       setAi(tenant.ai_auto_reply);
       setAskPhone(canManage && !tenant.owner_phone && !sessionStorage.getItem('phone-later'));
     }).catch(async (e) => {
@@ -102,6 +109,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     window.addEventListener('focus', look);
     return () => { current = false; clearInterval(t); window.removeEventListener('focus', look); };
   }, [session, switching]);
+
+  const later = () => { sessionStorage.setItem('email-later', '1'); setEmailLater(true); };
 
   async function switchAi() {
     setSwitching(true);
@@ -203,7 +212,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {aiError && <p role="alert" className="flex shrink-0 items-center gap-3 border-b bg-surface px-4 py-2 text-sm font-semibold text-bad"><span className="flex-1">AI chat was not switched. {aiError}</span><button aria-label="Dismiss" onClick={() => setAiError('')} className="p-1"><X size={16} /></button></p>}
 
         <main className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-          {session ? <SessionContext value={{ ...session, aiSwitch }}>{children}</SessionContext> : error ? <Page><Problem text={error} onRetry={start} /><button className="btn" onClick={signOut}>Log out</button></Page> : <Loader />}
+          {session ? <SessionContext value={{ ...session, aiSwitch, emailAdded }}>{children}</SessionContext> : error ? <Page><Problem text={error} onRetry={start} /><button className="btn" onClick={signOut}>Log out</button></Page> : <Loader />}
         </main>
 
         <nav aria-label="Quick" className="flex shrink-0 border-t bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
@@ -216,6 +225,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
 
       {askPhone && <PhoneDialog onDone={() => { sessionStorage.setItem('phone-later', '1'); setAskPhone(false); }} />}
+      {session?.needsEmail && !emailLater && !askPhone && path !== '/new/staff' && (
+        <Dialog title="Add your email" onClose={later}><OwnerEmailForm onAdded={emailAdded} onLater={later} /></Dialog>
+      )}
     </div>
   );
 }

@@ -56,6 +56,12 @@ export const resendVerification = (email: string) =>
 // Sets the session cookie on success.
 export const verifyEmail = (token: string) => post('/api/v1/auth/verify-email', { token }, 'Confirmation failed');
 
+// An owner who signed up with Instagram adds an email and password to the same account; the emailed link confirms it.
+export const addOwnerEmail = (b: { email: string; password: string }) =>
+  sendJson('POST', '/api/v1/auth/owner-email', b).then((r) => asJson<{ replaces_staff: boolean }>(r, 'Could not add this email'));
+
+export const confirmOwnerEmail = (token: string) => post('/api/v1/auth/owner-email/confirm', { token }, 'Confirmation failed');
+
 export async function logout(): Promise<void> {
   await fetch('/api/v1/auth/logout', { method: 'POST' });
 }
@@ -468,7 +474,7 @@ export const reopenShop = () =>
 // ---- Platform super admin (/api/v1/admin, role super_admin) ----
 export const getMe = () =>
   fetch('/api/v1/auth/me').then((r) =>
-    asJson<{ name: string; email: string; roles: string[]; tenant_name: string | null }>(r, 'Not authenticated')
+    asJson<{ name: string; email: string; needs_email: boolean; roles: string[]; tenant_name: string | null }>(r, 'Not authenticated')
   );
 
 // ---- Staff of the caller's tenant (/api/v1/users, owner/admin only) ----
@@ -480,6 +486,9 @@ export interface Staff {
   status: string;
   verified: boolean;
 }
+
+/** Instagram never tells us an email: until the owner adds one, the account holds a made-up address. */
+export const loginOf = (s: Staff) => (s.email.endsWith('@instagram.local') ? 'Logs in with Instagram' : s.email);
 
 export const listStaff = () => fetch('/api/v1/users').then((r) => asJson<Staff[]>(r, 'Could not load staff'));
 

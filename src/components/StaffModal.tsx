@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
-import { addStaff, listStaff, removeStaff, resendVerification, setStaffStatus, type Staff } from '../api';
+import { addStaff, listStaff, loginOf, removeStaff, resendVerification, setStaffStatus, type Staff } from '../api';
 import { Modal } from './Modal';
+import { OwnerEmailForm } from './OwnerEmailForm';
 
 const field = 'w-full p-2 border-2 border-black bg-white font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#B8251B]';
 
 // Owner/admin adds teammates who sign in with email + password. Agents only get the inbox.
-export function StaffModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function StaffModal({ open, onClose, needsEmail, onEmailAdded }: { open: boolean; onClose: () => void; needsEmail: boolean; onEmailAdded: () => void }) {
   const [staff, setStaff] = useState<Staff[]>([]);
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'agent' as 'admin' | 'agent' });
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +17,7 @@ export function StaffModal({ open, onClose }: { open: boolean; onClose: () => vo
   const load = () => listStaff().then(setStaff).catch((e) => setError(e.message));
   useEffect(() => {
     if (open) load();
-  }, [open]);
+  }, [open, needsEmail]);
 
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -48,7 +49,7 @@ export function StaffModal({ open, onClose }: { open: boolean; onClose: () => vo
               <div key={s.id} className="flex items-center justify-between gap-2 py-1">
                 <div className="min-w-0">
                   <p className="font-bold truncate">{s.name} <span className="font-normal text-stone-600">· {s.roles.join(', ')}{!s.verified && ' · invite pending'}</span></p>
-                  <p className="text-[10px] text-stone-600 truncate">{s.email}</p>
+                  <p className="text-[10px] text-stone-600 truncate">{loginOf(s)}</p>
                 </div>
                 {!s.verified && (
                   <button className="pill aged-paper text-black cursor-pointer shrink-0" onClick={() => run(() => resendVerification(s.email))}>
@@ -76,7 +77,7 @@ export function StaffModal({ open, onClose }: { open: boolean; onClose: () => vo
           })}
         </section>
 
-        <form onSubmit={add} className="matchbox-border bg-white p-3 grid gap-2 sm:grid-cols-2">
+        {needsEmail ? <section className="matchbox-border bg-white"><h3 className="px-5 pt-4 font-black uppercase tracking-widest">Add your email first</h3><OwnerEmailForm onAdded={onEmailAdded} /></section> : <form onSubmit={add} className="matchbox-border bg-white p-3 grid gap-2 sm:grid-cols-2">
           <h3 className="sm:col-span-2 font-black uppercase tracking-widest">Add a teammate</h3>
           <input required placeholder="Name" className={field} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <input required type="email" placeholder="Email (their login)" className={field} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
@@ -86,7 +87,7 @@ export function StaffModal({ open, onClose }: { open: boolean; onClose: () => vo
             <option value="admin">Admin — also shop info, channels, staff</option>
           </select>
           <button className="pill mustard-bg text-black cursor-pointer sm:col-span-2 justify-center">Add &amp; send invite email</button>
-        </form>
+        </form>}
       </div>
     </Modal>
   );

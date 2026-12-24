@@ -3,21 +3,34 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Loader } from '../../../src/components/Loader';
-import { verifyEmail } from '../../../src/api';
+import { confirmOwnerEmail, verifyEmail } from '../../../src/api';
 
 function Verify() {
-  const token = useSearchParams().get('token');
-  const [error, setError] = useState<string | null>(token ? null : 'This confirmation link is invalid');
+  const params = useSearchParams();
+  const token = params.get('token');
+  const owner = params.get('owner'); // an Instagram owner adding an email: this link opens no session
+  const [added, setAdded] = useState(false);
+  const [error, setError] = useState<string | null>(token || owner ? null : 'This confirmation link is invalid');
   const ran = useRef(false); // StrictMode double-invokes effects
 
   useEffect(() => {
-    if (!token || ran.current) return;
+    if ((!token && !owner) || ran.current) return;
     ran.current = true;
-    verifyEmail(token)
+    if (owner) {
+      confirmOwnerEmail(owner).then(() => setAdded(true)).catch((e) => setError(e.message));
+      return;
+    }
+    verifyEmail(token!)
       .then(() => window.location.assign('/')) // full load so middleware sees the new cookie
       .catch((e) => setError(e.message));
-  }, [token]);
+  }, [token, owner]);
 
+  if (added) return (
+    <div className="min-h-screen aged-paper flex flex-col items-center justify-center gap-4 font-mono p-6 text-center">
+      <p role="status" className="font-bold">Your email is confirmed. You can now log in with it, or with Instagram as before.</p>
+      <a href="/login" className="underline font-bold">Continue to Sanchar</a>
+    </div>
+  );
   if (!error) return <Loader />;
   return (
     <div className="min-h-screen aged-paper flex flex-col items-center justify-center gap-4 font-mono p-6">

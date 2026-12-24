@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { UserPlus } from 'lucide-react';
-import { addStaff, listStaff, removeStaff, resendVerification, setStaffStatus, type Staff } from '@/src/api';
+import { addStaff, listStaff, loginOf, removeStaff, resendVerification, setStaffStatus, type Staff } from '@/src/api';
 import { message, useLoad } from '@/src/new/lib';
+import { OwnerEmailForm } from '@/src/new/OwnerEmailForm';
 import { AdminsOnly, useSession } from '@/src/new/Shell';
 import { Rows } from '@/src/new/Skeletons';
 import { Avatar, Field, Page, PageHeader, Pill, Problem } from '@/src/new/ui';
@@ -45,7 +46,7 @@ function StaffPage() {
                   <span className={active ? '' : 'opacity-50 grayscale'}><Avatar name={s.name} /></span>
                   <div className="min-w-0 flex-1 basis-44">
                     <p className="flex flex-wrap items-center gap-2"><b>{s.name}</b><Pill tone={roleOf(s) === 'Agent' ? 'muted' : 'good'}>{roleOf(s)}</Pill>{!s.verified && <Pill tone="warn">Invite pending</Pill>}{!active && <Pill tone="bad">Disabled</Pill>}</p>
-                    <p className="truncate text-muted">{s.email}</p>
+                    <p className="truncate text-muted">{loginOf(s)}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {!s.verified && <button className="btn" disabled={busy} onClick={() => run(() => resendVerification(s.email), `Invite sent to ${s.email}.`)}>Resend invite</button>}
@@ -60,7 +61,7 @@ function StaffPage() {
           </ul>
         )}
 
-        <form onSubmit={add} className="card space-y-4 p-5">
+        {me.needsEmail ? <section className="card space-y-4 p-5 text-sm"><h2 className="font-bold">Add your email first</h2><OwnerEmailForm onAdded={() => { me.emailAdded(); load(); }} /></section> : <form onSubmit={add} className="card space-y-4 p-5">
           <h2 className="flex items-center gap-2 font-bold"><UserPlus size={18} className="text-accent" />Add a teammate</h2>
           <Field label="Name"><input name="name" required maxLength={255} autoComplete="off" className="input" /></Field>
           <Field label="Email" hint="They sign in with this."><input name="email" type="email" required autoComplete="off" className="input" /></Field>
@@ -69,7 +70,7 @@ function StaffPage() {
             <select name="role" className="input"><option value="agent">Agent</option><option value="admin">Admin</option></select>
           </Field>
           <button className="btn btn-primary w-full disabled:opacity-50" disabled={busy}>Add and send invite</button>
-        </form>
+        </form>}
       </div>
     </Page>
   );
