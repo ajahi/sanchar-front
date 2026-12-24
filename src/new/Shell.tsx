@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
 import {
-  ChevronLeft, LayoutDashboard, LogOut, Megaphone, Menu,
+  Bot, BotOff, ChevronLeft, LayoutDashboard, LogOut, Megaphone, Menu,
   MessageSquare, Moon, Plug,
   ShoppingCart, Store, Sun, UserCog, X,
 } from 'lucide-react';
-import { getMe, getMyTenant, logout } from '../api';
+import { getMe, getMyTenant, logout, setKnowledgeAi } from '../api';
 import { SancharLogo } from '../components/SancharLogo';
 import { message } from './lib';
 import { PhoneDialog } from './PhoneDialog';
@@ -66,6 +66,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [askPhone, setAskPhone] = useState(false);
   const [error, setError] = useState('');
+  const [ai, setAi] = useState<boolean | null>(null); // null = not known yet
+  const [switching, setSwitching] = useState(false);
+  const [aiError, setAiError] = useState('');
   const setup = session?.canManage ? SETUP : SETUP.slice(0, 1);
 
   // A dead session (401) is handled by the fetch watcher in api.ts, which goes to /login.
@@ -74,6 +77,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     Promise.all([getMyTenant(), getMe()]).then(([tenant, me]) => {
       const canManage = me.roles.some((r) => r === 'owner' || r === 'admin');
       setSession({ shop: tenant.name, name: me.name, email: me.email, canManage });
+      setAi(tenant.ai_auto_reply);
       setAskPhone(canManage && !tenant.owner_phone && !sessionStorage.getItem('phone-later'));
     }).catch(async (e) => {
       // The platform's super admin has no shop, so no dashboard either.
@@ -85,6 +89,32 @@ export function Shell({ children }: { children: React.ReactNode }) {
     sessionStorage.removeItem('ig-started'); // signed in: /login must not read an old Instagram attempt as a failed one
     start();
   }, []);
+  // Someone else, or Sanchar support, may switch it too.
+  useEffect(() => {
+    if (!session || switching) return;
+    let current = true;
+    const look = () => { getMyTenant().then((t) => current && setAi(t.ai_auto_reply)).catch(() => undefined); };
+    const t = setInterval(look, 30_000);
+    window.addEventListener('focus', look);
+    return () => { current = false; clearInterval(t); window.removeEventListener('focus', look); };
+  }, [session, switching]);
+
+  async function switchAi() {
+    setSwitching(true);
+    setAiError('');
+    try { setAi((await setKnowledgeAi(!ai)).ai_enabled); } catch (e) { setAiError(message(e)); }
+    setSwitching(false);
+  }
+  /** Shows whether the bot answers, on every page. Only the owner and admins can switch it. */
+  const aiSwitch = (look: string, label: string) => ai !== null && (
+    <button role="switch" aria-checked={ai} aria-label="AI chat" disabled={switching || !session?.canManage} onClick={switchAi}
+      title={`AI chat is ${ai ? 'on: the bot answers customers. It waits 10 minutes after you reply yourself.' : 'off: you answer every customer yourself.'}${session?.canManage ? '' : ' Only the owner and admins can switch it.'}`}
+      className={`group flex shrink-0 items-center text-left text-sm transition duration-300 enabled:hover:bg-wash disabled:cursor-default ${look}`}>
+      <span className={`grid size-9 shrink-0 place-items-center rounded-xl transition duration-300 ${ai ? 'bg-[#11643d] text-white' : 'bg-wash text-bad'}`}>{ai ? <Bot size={18} /> : <BotOff size={18} />}</span>
+      <span className={`flex-1 font-semibold ${ai ? 'text-good' : 'text-bad'} ${label}`}>AI chat {ai ? 'on' : 'off'}</span>
+      {session?.canManage && <span aria-hidden className={`h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors duration-300 mini:hidden ${ai ? 'bg-[#11643d]' : 'bg-muted/40'} ${switching ? 'animate-pulse' : ''}`}><i className={`block size-4 rounded-full bg-white shadow transition-transform duration-300 ${ai ? 'translate-x-4' : ''}`} /></span>}
+    </button>
+  );
 
   const item = ([href, label, Icon]: (typeof WORK | typeof SETUP)[number]) => {
     const name = href === '/new/shop' && session && !session.canManage ? 'Shop Images' : label;
@@ -143,7 +173,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
 
-        <button onClick={toggleTheme} title="Switch between light and dark" className="group mx-3 mt-2 flex shrink-0 items-center gap-3 rounded-2xl px-2.5 py-1 text-left text-sm font-medium text-muted transition duration-300 hover:bg-wash hover:text-ink">
+        {aiSwitch('mx-3 mt-2 gap-3 rounded-2xl px-2.5 py-1', 'mini:sr-only')}
+        <button onClick={toggleTheme} title="Switch between light and dark" className="group mx-3 mt-1 flex shrink-0 items-center gap-3 rounded-2xl px-2.5 py-1 text-left text-sm font-medium text-muted transition duration-300 hover:bg-wash hover:text-ink">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-wash group-hover:bg-tint"><Moon size={18} className="dark:hidden" /><Sun size={18} className="hidden dark:block" /></span>
           <span className="mini:sr-only"><span className="dark:hidden">Dark mode</span><span className="hidden dark:inline">Light mode</span></span>
         </button>
@@ -160,7 +191,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <button aria-label="Open menu" className="icon-btn" onClick={() => setOpen(true)}><Menu size={18} /></button>
           <SancharLogo className="size-7 shrink-0" />
           <span className="truncate font-display text-lg font-bold">{session?.shop ?? 'Sanchar'}</span>
+          <span className="ml-auto">{aiSwitch('gap-2 rounded-xl', 'max-sm:sr-only')}</span>
         </header>
+        {aiError && <p role="alert" className="flex shrink-0 items-center gap-3 border-b bg-surface px-4 py-2 text-sm font-semibold text-bad"><span className="flex-1">AI chat was not switched. {aiError}</span><button aria-label="Dismiss" onClick={() => setAiError('')} className="p-1"><X size={16} /></button></p>}
 
         <main className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
           {session ? <SessionContext value={session}>{children}</SessionContext> : error ? <Page><Problem text={error} onRetry={start} /><button className="btn" onClick={signOut}>Sign out</button></Page> : <PageLoading />}

@@ -65,6 +65,7 @@ export interface Tenant {
   name: string;
   owner_name: string | null;
   owner_phone: string | null;
+  ai_auto_reply: boolean; // is the bot answering customers
 }
 
 // The owner's mobile number, for setting up the account and calling back (owners/admins only).

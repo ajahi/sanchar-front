@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { DoorClosed, DoorOpen, Megaphone, Plus, Power, Send, Trash2 } from 'lucide-react';
+import { DoorClosed, DoorOpen, Megaphone, Plus, Send, Trash2 } from 'lucide-react';
 import {
-  addKnowledgeTopic, deleteKnowledgeTopic, getCloseConditions, getKnowledge, saveKnowledgeTopic, setKnowledgeAi, testBot,
+  addKnowledgeTopic, deleteKnowledgeTopic, getCloseConditions, getKnowledge, saveKnowledgeTopic, testBot,
   type CloseConditions, type Knowledge, type KnowledgeTopic,
 } from '@/src/api';
 import { CloseDialog, untilText } from '@/src/new/CloseDialog';
@@ -19,7 +19,6 @@ const CONTROL = 'flex h-11 items-center gap-2 rounded-xl border bg-surface px-3.
 
 /** What the assistant may tell customers, and the switches around it. */
 function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatus: CloseConditions }) {
-  const [ai, setAi] = useState(initial.ai_enabled);
   const [status, setStatus] = useState(initialStatus);
   const [saved, setSaved] = useState(initial.topics);
   const [drafts, setDrafts] = useState(initial.topics);
@@ -79,11 +78,6 @@ function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatu
   return (
     <Page>
       <PageHeader title="Shop Info">
-        <button role="switch" aria-checked={ai} disabled={busy || (!ai && !hasInfo)} onClick={() => run(async () => setAi((await setKnowledgeAi(!ai)).ai_enabled))} className={CONTROL}
-          title={!hasInfo ? 'Add and save some shop info to switch it on' : ai ? 'Answers customers from the info below. Waits 10 minutes after you reply yourself.' : 'You answer every customer yourself.'}>
-          <Power size={17} className={ai ? 'text-good' : 'text-muted'} />AI chat {ai ? 'on' : 'off'}
-          <span aria-hidden className={`h-5 w-9 rounded-full p-0.5 transition-colors duration-300 ${ai ? 'bg-[#11643d]' : 'bg-muted/40'}`}><i className={`block size-4 rounded-full bg-white shadow transition-transform duration-300 ${ai ? 'translate-x-4' : ''}`} /></span>
-        </button>
         <button onClick={() => setShow('post')} title="Post a photo to Facebook and Instagram" className={CONTROL}><Megaphone size={17} className="text-accent" />Create post</button>
         <button onClick={() => setShow('close')} title={closed ? `Closed ${untilText(status)}. No orders taken.` : 'Closing for today or a holiday?'} className={`${CONTROL} ${closed ? 'text-bad' : 'text-good'}`}>
           {closed ? <DoorClosed size={17} /> : <DoorOpen size={17} />}Shop {closed ? 'closed' : 'open'}
@@ -97,7 +91,7 @@ function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatu
         <div className="sticky top-0 z-10 flex items-center gap-4 rounded-t-3xl border-b bg-surface px-5 py-3 lg:px-8">
           <div className="min-w-0 flex-1">
             <h2 className="font-bold">What the bot knows</h2>
-            <p className="text-xs text-muted max-sm:hidden">{hasInfo ? 'Write it as you would tell a customer. The bot only knows what is written here.' : 'Add and save some shop info to switch AI chat on.'}</p>
+            <p className="text-xs text-muted max-sm:hidden">{hasInfo ? 'Write it as you would tell a customer. The bot only knows what is written here.' : 'Add and save some shop info before you switch AI chat on in the menu.'}</p>
           </div>
           <span role="status" className={`shrink-0 text-xs ${total > initial.max_chars ? 'font-semibold text-bad' : 'text-muted'}`}>{justSaved && !dirty.length ? <b className="text-good">Saved ✓</b> : `${total.toLocaleString('en-IN')} / ${initial.max_chars.toLocaleString('en-IN')}`}</span>
           <button className="btn btn-primary shrink-0 disabled:cursor-not-allowed disabled:opacity-40" disabled={busy || !dirty.length || total > initial.max_chars} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
