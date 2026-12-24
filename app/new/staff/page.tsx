@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { UserPlus } from 'lucide-react';
-import { addStaff, listStaff, loginOf, removeStaff, resendVerification, setStaffStatus, type Staff } from '@/src/api';
+import { addStaff, listStaff, loginOf, PLUS_EMAIL, removeStaff, resendVerification, setStaffStatus, type Staff } from '@/src/api';
 import { message, useLoad } from '@/src/new/lib';
 import { OwnerEmailForm } from '@/src/new/OwnerEmailForm';
 import { AdminsOnly, useSession } from '@/src/new/Shell';
@@ -17,6 +17,7 @@ function StaffPage() {
   const { data: staff, error, load } = useLoad(listStaff);
   const [note, setNote] = useState<{ bad?: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [plusEmail, setPlusEmail] = useState(false);
 
   async function run(job: () => Promise<unknown>, done: string) {
     setBusy(true);
@@ -64,12 +65,13 @@ function StaffPage() {
         {me.needsEmail ? <section className="card space-y-4 p-5 text-sm"><h2 className="font-bold">Add your email first</h2><OwnerEmailForm onAdded={() => { me.emailAdded(); load(); }} /></section> : <form onSubmit={add} className="card space-y-4 p-5">
           <h2 className="flex items-center gap-2 font-bold"><UserPlus size={18} className="text-accent" />Add a teammate</h2>
           <Field label="Name"><input name="name" required maxLength={255} autoComplete="off" className="input" /></Field>
-          <Field label="Email" hint="They sign in with this."><input name="email" type="email" required autoComplete="off" className="input" /></Field>
+          <Field label="Email" hint="They sign in with this."><input name="email" type="email" required autoComplete="off" aria-invalid={plusEmail} onChange={(e) => setPlusEmail(e.target.value.includes('+'))} className="input" /></Field>
+          {plusEmail && <p role="alert" className="rounded-lg border-2 border-bad p-3 text-sm font-bold text-bad">{PLUS_EMAIL}</p>}
           <Field label="Password" hint="At least 8 characters."><input name="password" type="password" required minLength={8} autoComplete="new-password" className="input" /></Field>
           <Field label="Role" hint="Agents answer conversations and handle orders. Admins also manage shop info, channels and staff.">
             <select name="role" className="input"><option value="agent">Agent</option><option value="admin">Admin</option></select>
           </Field>
-          <button className="btn btn-primary w-full disabled:opacity-50" disabled={busy}>Add and send invite</button>
+          <button className="btn btn-primary w-full disabled:opacity-50" disabled={busy || plusEmail}>Add and send invite</button>
         </form>}
       </div>
     </Page>

@@ -492,6 +492,9 @@ export const loginOf = (s: Staff) => (s.email.endsWith('@instagram.local') ? 'Lo
 
 export const listStaff = () => fetch('/api/v1/users').then((r) => asJson<Staff[]>(r, 'Could not load staff'));
 
+/** The server refuses these too, with the same words. */
+export const PLUS_EMAIL = 'Staff invite mail must not contain + in it.';
+
 export const addStaff = (b: { name: string; email: string; password: string; role: 'admin' | 'agent' }) =>
   sendJson('POST', '/api/v1/users', b).then((r) => asJson<Staff>(r, 'Could not add staff'));
 
