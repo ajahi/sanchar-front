@@ -8,7 +8,7 @@ import {
   MessageSquare, Moon, Plug,
   Settings, ShoppingCart, Store, Sun, UserCog, Users, X,
 } from 'lucide-react';
-import { getMe, getMyTenant, logout, setKnowledgeAi } from '../api';
+import { countNewChats, getMe, getMyTenant, logout, setKnowledgeAi } from '../api';
 import { Loader } from '../components/Loader';
 import { SancharLogo } from '../components/SancharLogo';
 import { Dialog } from './Dialog';
@@ -76,6 +76,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const emailAdded = useCallback(() => setSession((s) => s && { ...s, needsEmail: false }), []);
   const [error, setError] = useState('');
   const [ai, setAi] = useState<boolean | null>(null); // null = not known yet
+  const [newChats, setNewChats] = useState(0); // started today
   const [switching, setSwitching] = useState(false);
   const [aiError, setAiError] = useState('');
   const setup = session?.canManage ? SETUP : SETUP.slice(0, 1);
@@ -109,6 +110,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => { current = false; clearInterval(t); window.removeEventListener('focus', look); };
   }, [session, switching]);
 
+  useEffect(() => {
+    if (!session) return;
+    let current = true;
+    const look = () => { countNewChats().then((n) => current && setNewChats(n)).catch(() => undefined); };
+    look();
+    const t = setInterval(look, 30_000);
+    window.addEventListener('focus', look);
+    return () => { current = false; clearInterval(t); window.removeEventListener('focus', look); };
+  }, [session]);
+
   const later = () => { sessionStorage.setItem('email-later', '1'); setEmailLater(true); };
 
   async function switchAi() {
@@ -128,6 +139,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
     </button>
   );
 
+  /** Chats that started today, beside Conversations. */
+  const badge = (href: string, look: string) => href === '/conversations' && newChats > 0 && (
+    <span title="New chats today" className={`grid h-5 min-w-5 place-items-center rounded-full bg-[#cc3316] px-1.5 text-xs font-bold leading-none text-white ${look}`}>
+      {newChats > 99 ? '99+' : newChats}<span className="sr-only"> new chats today</span>
+    </span>
+  );
+
   const item = ([href, label, Icon]: (typeof WORK | typeof SETUP)[number]) => {
     const name = href === '/shop' && session && !session.canManage ? 'Shop Images' : label;
     const active = path === href;
@@ -145,6 +163,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Icon size={18} />
         </span>
         <span className="mini:sr-only">{name}{(href === '/broadcasts' || href === '/settings') && <small className="block text-xs font-normal text-muted">Coming soon</small>}</span>
+        {badge(href, 'ml-auto mini:absolute mini:right-0 mini:top-0')}
       </Link>
     );
   };
@@ -217,7 +236,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Quick" className="flex shrink-0 border-t bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
           {QUICK.map(([href, name, Icon]) => (
             <Link key={href} href={href} aria-current={path === href ? 'page' : undefined} className={`flex flex-1 flex-col items-center gap-1 py-2 text-xs font-medium ${path === href ? 'text-accent' : 'text-muted'}`}>
-              <span className={`grid h-7 w-12 place-items-center rounded-full transition duration-500 ${path === href ? 'bg-tint' : ''}`}><Icon size={18} /></span>{name}
+              <span className={`relative grid h-7 w-12 place-items-center rounded-full transition duration-500 ${path === href ? 'bg-tint' : ''}`}><Icon size={18} />{badge(href, 'absolute -top-1 left-7')}</span>{name}
             </Link>
           ))}
         </nav>

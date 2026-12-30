@@ -179,6 +179,13 @@ export async function listConversations(): Promise<ConversationThread[]> {
   return ((await res.json()) as ConversationDto[]).map(toThread);
 }
 
+/** How many chats started today (Nepal time). */
+export async function countNewChats(): Promise<number> {
+  const res = await fetch('/api/v1/conversations/new-today');
+  if (!res.ok) throw new Error('Failed to count new chats');
+  return (await res.json()).count;
+}
+
 export async function listMessages(conversationId: string): Promise<ChatMessage[]> {
   const res = await fetch(`/api/v1/conversations/${conversationId}/messages`);
   if (!res.ok) throw new Error('Failed to load messages');
@@ -302,7 +309,11 @@ export const connectWhatsApp = ({ FB, configId }: WhatsAppSignup) => {
     } catch { /* not ours */ }
   };
   window.addEventListener('message', onMessage);
-  return new Promise<string>((resolve, reject) =>
+  // Keep hold of Meta's window: it can stay open on its QR page after we have the answer, hiding ours.
+  let popup: Window | null = null;
+  const open = window.open;
+  window.open = (...args) => (popup = open.apply(window, args));
+  const signedUp = new Promise<string>((resolve, reject) =>
     FB.login(
       (res: any) => (res.authResponse?.code ? resolve(res.authResponse.code) : reject(new Error('WhatsApp sign-up was closed before it finished.'))),
       {
@@ -313,10 +324,15 @@ export const connectWhatsApp = ({ FB, configId }: WhatsAppSignup) => {
         extras: { setup: {}, version: 'v5', featureType: 'whatsapp_business_app_onboarding' },
       },
     ),
-  )
+  );
+  window.open = open; // FB.login opened its window synchronously, above
+  return signedUp
     .then((code) => sendJson('POST', '/api/v1/social-accounts/whatsapp/signup', { code, coexistence }))
     .then((r) => asJson<WhatsAppAccount[]>(r, 'Could not connect WhatsApp'))
-    .finally(() => window.removeEventListener('message', onMessage));
+    .finally(() => {
+      window.removeEventListener('message', onMessage);
+      popup?.close();
+    });
 };
 
 // ---- Connected Facebook Page(s) (GET /api/v1/social-accounts/facebook) ----

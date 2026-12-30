@@ -100,13 +100,13 @@ function WhatsAppWarning({ onConfirm, onClose }: { onConfirm: () => void; onClos
 function ConnectWhatsApp({ has, reload }: { has: boolean; reload: () => Promise<void> }) {
   const [signup, setSignup] = useState<WhatsAppSignup | null>(null); // loaded before the click: a popup opened later gets blocked
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''); // the sign-up window could not be loaded
+  const [failed, setFailed] = useState(''); // connecting failed
   const [warn, setWarn] = useState(false);
   useEffect(() => { loadWhatsAppSignup().then(setSignup).catch((e) => setError(message(e))); }, []);
   const run = (job: Promise<unknown>) => {
     setBusy(true);
-    setError('');
-    return job.then(reload).catch((e) => setError(message(e))).finally(() => setBusy(false));
+    return job.then(reload).catch((e) => setFailed(message(e))).finally(() => setBusy(false));
   };
   function link(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -117,6 +117,11 @@ function ConnectWhatsApp({ has, reload }: { has: boolean; reload: () => Promise<
   return <>
     <button className="btn btn-primary w-full disabled:opacity-50" disabled={!signup || busy} onClick={() => setWarn(true)}>{busy ? 'Connecting…' : has ? 'Add another number' : 'Connect WhatsApp'}</button>
     {warn && <WhatsAppWarning onClose={() => setWarn(false)} onConfirm={() => { setWarn(false); run(connectWhatsApp(signup!)); }} />}
+    {failed && (
+      <Dialog title="WhatsApp was not connected" onClose={() => setFailed('')}>
+        <p role="alert" className="flex gap-3 font-semibold text-bad"><TriangleAlert size={20} className="shrink-0" />{failed}</p>
+      </Dialog>
+    )}
     {error && <p role="alert" className="text-xs font-semibold text-bad">{error}</p>}
     {!has && <p className="text-xs text-muted">Already on the WhatsApp Business app? Meta shows a QR code: scan it from the app and keep using both.</p>}
     <details className="text-xs text-muted">
