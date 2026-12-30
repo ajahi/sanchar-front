@@ -104,7 +104,8 @@ export default function Conversations() {
           ))}
         </div>
         {offline && <p role="alert" className="border-b bg-bad/10 px-5 py-2 text-xs font-semibold text-bad">Can't reach Sanchar. Trying again…</p>}
-        <div className="flex-1 overflow-y-auto">
+        {/* relative: keeps the rows' sr-only text (absolute) inside this scroller, or the whole page scrolls too. */}
+        <div className="relative flex-1 overflow-y-auto">
           {!chats && !offline && <ListLoading />}
           {shown.map((c) => {
             const waiting = isIn(c, 'Handover');

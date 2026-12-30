@@ -134,7 +134,7 @@ export function Thread({ chat, messages, error, now, open, onBack, onRetry, onSe
 
       <div ref={scroll} data-print-scroll tabIndex={0} role="log" aria-label="Messages" onLoadCapture={toEnd}
         onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}
-        className="flex-1 space-y-4 overflow-y-auto p-5 focus-visible:outline-none">
+        className="relative flex-1 space-y-4 overflow-y-auto p-5 focus-visible:outline-none">
         {error && <Problem text={error} onRetry={onRetry} />}
         {!messages && !error && <MessagesLoading />}
         {messages?.length === 0 && <p className="py-10 text-center text-sm text-muted">No messages in this conversation yet.</p>}
