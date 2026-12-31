@@ -394,6 +394,8 @@ export interface Knowledge {
   suggestions: Record<string, { title: string; hint: string }[]>; // business type -> starter topics
   ai_enabled: boolean;
   max_chars: number;
+  greeting: string; // the owner's own reply to a hello; '' = the standard one
+  standard_greeting: string; // what customers get while the owner has none
 }
 
 export const setKnowledgeAi = (enabled: boolean) =>
@@ -423,6 +425,10 @@ export const deleteKnowledgeTopic = async (id: string): Promise<void> => {
   const res = await fetch(`/api/v1/knowledge/${id}`, { method: 'DELETE' });
   if (!res.ok) await asJson<unknown>(res, 'Could not delete the topic');
 };
+
+/** The owner's own reply to a customer who says hello. Blank: the standard one. */
+export const saveGreeting = (greeting: string) =>
+  sendJson('PUT', '/api/v1/knowledge/greeting', { greeting }).then((r) => asJson<{ greeting: string }>(r, 'Could not save the greeting'));
 
 export const testBot = (message: string) =>
   sendJson('POST', '/api/v1/knowledge/test', { message }).then((r) =>

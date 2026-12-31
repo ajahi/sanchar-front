@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { DoorClosed, DoorOpen, Megaphone, Plus, Send, Trash2 } from 'lucide-react';
 import {
-  addKnowledgeTopic, deleteKnowledgeTopic, getCloseConditions, getKnowledge, saveKnowledgeTopic, testBot,
+  addKnowledgeTopic, deleteKnowledgeTopic, getCloseConditions, getKnowledge, saveGreeting, saveKnowledgeTopic, testBot,
   type CloseConditions, type Knowledge, type KnowledgeTopic,
 } from '@/src/api';
 import { CloseDialog, untilText } from '@/src/dashboard/CloseDialog';
@@ -15,8 +15,49 @@ import { ShopLoading } from '@/src/dashboard/Skeletons';
 import { Page, PageHeader, Problem } from '@/src/dashboard/ui';
 
 const HINT = 'Write the answers the bot should give on this topic. Short lines work best, e.g.\nQ: Do you deliver to Pokhara?  A: Yes, Rs 250, 2-4 days.';
+const GREETING_MAX = 3000; // the API's limit
 const PREVIEW = 200; // characters shown of a longer topic until "See more"
 const CONTROL = 'flex h-11 items-center gap-2 rounded-xl border bg-surface px-3.5 text-sm font-semibold transition duration-300 hover:bg-inset active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
+
+/** The reply to every "hello". The box always holds what customers get now: the owner's text, or the standard one. */
+function Greeting({ initial, standard }: { initial: string; standard: string }) {
+  const [saved, setSaved] = useState(initial || standard);
+  const [text, setText] = useState(saved);
+  const [state, setState] = useState<'' | 'busy' | 'saved'>('');
+  const [error, setError] = useState('');
+  const dirty = text.trim() !== saved;
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setState('busy');
+    setError('');
+    try {
+      const own = text.trim() === standard ? '' : text.trim(); // unchanged standard text keeps following Shop Info
+      const now = (await saveGreeting(own)).greeting || standard;
+      setSaved(now);
+      setText(now);
+      setState('saved');
+    } catch (err) { setError(message(err)); setState(''); }
+  }
+  return (
+    <form onSubmit={save} className="card !rounded-3xl px-5 py-4 lg:px-8">
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold">Greeting</h2>
+          <p className="text-xs text-muted">Customers get exactly this, word for word, every time they say hello.</p>
+        </div>
+        {state === 'saved' && !dirty && <b role="status" className="shrink-0 text-xs text-good">Saved ✓</b>}
+        <button className="btn btn-primary shrink-0 disabled:cursor-not-allowed disabled:opacity-40" disabled={state === 'busy' || !dirty || text.trim().length > GREETING_MAX}>{state === 'busy' ? 'Saving…' : 'Save'}</button>
+      </div>
+      <textarea aria-label="Greeting" rows={6} className="input mt-3 field-sizing-content" disabled={state === 'busy'} value={text} onChange={(e) => setText(e.target.value)} />
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-muted">
+        <span><b className="text-ink">{'{name}'}</b> becomes the customer&apos;s name.</span>
+        {text.trim().length > GREETING_MAX && <span role="alert" className="font-semibold text-bad">Too long: {text.trim().length.toLocaleString('en-IN')} of {GREETING_MAX.toLocaleString('en-IN')} characters.</span>}
+        {text.trim() !== standard && <button type="button" className="font-semibold text-accent hover:underline" onClick={() => setText(standard)}>Use the standard greeting</button>}
+      </p>
+      {error && <p role="alert" className="mt-2 text-sm font-semibold text-bad">{error}</p>}
+    </form>
+  );
+}
 
 /** What the assistant may tell customers, and the switches around it. */
 function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatus: CloseConditions }) {
@@ -96,6 +137,7 @@ function ShopView({ initial, initialStatus }: { initial: Knowledge; initialStatu
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="min-w-0 space-y-6">
+      {initial.standard_greeting && <Greeting initial={initial.greeting} standard={initial.standard_greeting} />}
       <section className="card !rounded-3xl">
         <div className="sticky top-0 z-10 flex items-center gap-4 rounded-t-3xl border-b bg-surface px-5 py-3 lg:px-8">
           <div className="min-w-0 flex-1">
