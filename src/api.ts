@@ -426,6 +426,12 @@ export const deleteKnowledgeTopic = async (id: string): Promise<void> => {
   if (!res.ok) await asJson<unknown>(res, 'Could not delete the topic');
 };
 
+/** The text read aloud, as an MP3. */
+export async function makeVoice(text: string): Promise<Blob> {
+  const res = await sendJson('POST', '/api/v1/voice', { text });
+  return res.ok ? res.blob() : asJson<never>(res, 'Could not make the audio');
+}
+
 /** The owner's own reply to a customer who says hello. Blank: the standard one. */
 export const saveGreeting = (greeting: string) =>
   sendJson('PUT', '/api/v1/knowledge/greeting', { greeting }).then((r) => asJson<{ greeting: string }>(r, 'Could not save the greeting'));

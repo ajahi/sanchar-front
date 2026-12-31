@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
-  Bot, BotOff, ChevronLeft, LayoutDashboard, LogOut, Megaphone, Menu,
+  AudioLines, Bot, BotOff, ChevronLeft, LayoutDashboard, LogOut, Megaphone, Menu,
   MessageSquare, Moon, Plug,
   Settings, ShoppingCart, Store, Sun, UserCog, Users, X,
 } from 'lucide-react';
@@ -27,6 +27,7 @@ const WORK = [
 ] as const;
 const SETUP = [
   ['/shop', 'Shop Info', Store],
+  ['/voice', 'Voice', AudioLines],
   ['/staff', 'Staff', UserCog],
   ['/channels', 'Channels', Plug],
   ['/settings', 'Settings', Settings],
